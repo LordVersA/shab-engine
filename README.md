@@ -10,8 +10,8 @@ Built on [three.js](https://threejs.org), [Remotion](https://www.remotion.dev) a
 
 ## What it does
 
-- **AI models:** `tools/prop_gen.py` turns one photo into a clean, real-size PBR prop (macOS Vision cutout → TRELLIS.2).
-- **AI motion:** `tools/motion_gen.py` turns a sentence ("A person falls to their knees and cries…") into motion (Kimodo). `gen_bake.mjs` retargets it onto
+- **AI models:** `tools/generate/prop_gen.py` turns one photo into a clean, real-size PBR prop (macOS Vision cutout → TRELLIS.2).
+- **AI motion:** `tools/generate/motion_gen.py` turns a sentence ("A person falls to their knees and cries…") into motion (Kimodo). `gen_bake.mjs` retargets it onto
   the characters and solves foot and body contact with the floor.
 - **Acting:** clip sequences with inertialized blending, walk paths with avoidance, gaze, blinks, finger poses, foot and hand IK, picking up and passing objects,
   handshakes.
@@ -32,6 +32,7 @@ npm install
 npm run studio                          # the "Lab" composition: every feature on its own
 npm test                                # floor contact, clip chaining and hands, measured
 npm run qa                              # draft render of Lab with flags
+npm run format                          # Prettier
 npm run frames                          # does Lab still look the same? (npm run frames:save accepts a new look)
 tools/render.sh Lab out/lab.mp4         # final render, HEVC
 ```
@@ -69,10 +70,12 @@ A video module exports `VO`, `MUSIC`, `ACCENT_COLOR` and `timeline(fps)` (a list
 | path | contents |
 |---|---|
 | `src/index.js` | everything a set may import |
-| `src/{util,textures,figures,toolkit,common,kit}.js` | geometry, materials, actors, props, shared set pieces |
-| `src/{rig,phys,world,splat,lang}.js` | acting, IK and lens; physics; weather and crowds; real places; label translation |
-| `src/stage.js` | renderer, asset loading, camera, per-frame draw, QA scan |
-| `src/{Video,composition}.jsx`, `src/timeline.js` | the Remotion layer: captions, sound, motion blur |
+| `src/core`, `src/assets` | maths, seeds, shared state; what loads and how |
+| `src/actors`, `src/physics` | acting, walking, hands, IK; ragdolls, props, puppets |
+| `src/scene`, `src/world` | materials, geometry, lights, set pieces; weather, crowds, real places |
+| `src/render`, `src/qa` | renderer, camera, post-processing; the automatic checks |
+| `src/video`, `src/{Video,composition}.jsx`, `src/timeline.js` | the Remotion layer: captions, sound, motion blur |
+| `AGENTS.md` | which file does what, for people and coding agents |
 | `demo/` | the Lab |
 | `tools/` | generators, bakes, tests, QA, render |
 | `sources/` | inputs of the bakes: generated motion, animation library |

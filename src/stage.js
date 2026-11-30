@@ -73,9 +73,7 @@ export const init = base => READY ||= (async () => {
   const grade = new ShaderPass(GRADE); composer.addPass(grade);
   
   await document.fonts.load('800 44px Vazirmatn');
-  const builders = STORY_SETS;
-  for (const k in builders) SETS[k] = builders[k]();
-  await texReady; await RAPIER.init({}); // physics WASM (src/phys.js)
+  await RAPIER.init({}); // physics WASM (src/phys.js)
   // shot camera. cams: { t, hh, elev, yaw, fov | lens (mm), dof, roll, focus }; shot: push, move { t, yaw, elev, hh, lens|fov (dolly zoom), roll }, ease,
   // follow (set.marks name) + followOff + followK, rack { to, at, len }, shake [[at s, amp, decay]], handheld (drift scale)
   const view = (shot, ctx) => {
@@ -228,6 +226,10 @@ export const init = base => READY ||= (async () => {
         if (x && on(x.p, f)) { qa.push({ f, what: `${x.part} inside another person`, ...xy(x.p, f) }); break; } } }
     return { steps: steps.sort((a, b) => a.f - b.f), mb, qa: qa.sort((a, b) => a.f - b.f) };
   }
-  const need = k => Promise.all((SETS[k]?.scene.userData.splats || []).map(g => g.load())); // real places (src/splat.js) load on the first shot that uses them
+  // builds the named sets (once each) and waits for their textures and real places (src/splat.js); nothing else is built
+  const need = async keys => {
+    for (const k of keys) { if (!STORY_SETS[k]) throw new Error(`unknown set '${k}'`); SETS[k] ||= STORY_SETS[k](); }
+    await texReady(); await Promise.all(keys.flatMap(k => SETS[k].scene.userData.splats || []).map(g => g.load()));
+  };
   return { SHOTS, SETS, view, draw, scan, need };
 })();

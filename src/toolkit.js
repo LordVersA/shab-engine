@@ -44,7 +44,9 @@ export const TENTC = (() => { const [c, g] = cvs(128, 128); g.fillStyle = '#2e26
 export const SAND = (() => { const c = noiseCanvas(256, 23, 12), g = c.getContext('2d'); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(0, 0, 256, 256); return c; })();
 
 // ---------- external assets (Poly Haven textures/HDRIs, Quaternius + Poly by Google models) ----------
-export const LM = new THREE.LoadingManager(), texReady = new Promise(r => LM.onLoad = r), TL = new THREE.TextureLoader(LM), AS = {}, PALMS = ['palm1', 'palm2', 'palm3'];
+export const LM = new THREE.LoadingManager(); let loading = false, waiting = []; LM.onStart = () => loading = true; LM.onLoad = () => { loading = false; waiting.splice(0).forEach(f => f()); };
+export const texReady = () => loading ? new Promise(r => waiting.push(r)) : Promise.resolve(); // every texture asked for so far is loaded
+export const TL = new THREE.TextureLoader(LM), AS = {}, PALMS = ['palm1', 'palm2', 'palm3'];
 export function ptex(id, rep) { const ld = (m, srgb) => { const t = TL.load(`${BASE}tex/${id}_${m}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (rep) t.repeat.set(...rep); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const arm = ld('arm'); return { map: ld('diff', true), normalMap: ld('nor_gl'), aoMap: arm, roughnessMap: arm, roughness: 1 }; }
 export const pw = (id, wuv, color) => { const m = std({ ...ptex(id), color }); m.userData.wuv = wuv; return m; };
@@ -53,8 +55,9 @@ export function fit(key, obj) { if (!HEIGHT[key]) { const o = AS[key].scene; o.u
 export function prop(parent, key, pos, h, ry = 0) { const g = new THREE.Group(), o = AS[key].scene.clone(true); o.scale.setScalar(h * fit(key)); o.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); g.add(o); g.position.set(...pos); g.rotation.y = ry; parent.add(g); return g; }
 export const ROBES = ['#6a2a24', '#2a3a5a', '#8a6a3a', '#3a4a32', '#4a2a44', '#c8b48a', '#2e2a26', '#7a4a2a', '#e6dcc4', '#1f4a4a', '#5a5048'];
 export const CLOTH = /Brown|Green|Blue|Beige|Red|White|Orange|Grey|Black|LightBrown|DarkBrown/;
+const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 1) % 2147483645 + 1; };
 export function actor(scene, kind, { clip = 'Idle_Neutral', robe = false, t0 = 0, speed = 1 } = {}) {
-  const src = AS[kind], o = cloneSkinned(src.scene), g = new THREE.Group(), R = rng(Math.floor(Math.random() * 1e6) + 1);
+  const src = AS[kind], o = cloneSkinned(src.scene), g = new THREE.Group(), R = rng(hash(`${kind} ${scene.children.length} ${scene.userData.mix?.length}`)); // robe colours: the same on every load
   o.scale.setScalar(1.75 * fit(kind)); g.add(o); scene.add(g);
   const tint = {}; o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; if (m.name === 'Sword') m.visible = false;
     const n = m.material.name; if (kind === 'king' && n === 'Gold') { m.material = m.material.clone(); m.material.color.set('#e8dcc0'); }

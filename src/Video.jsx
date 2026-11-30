@@ -22,13 +22,13 @@ const FONT = `@font-face{font-family:Vazirmatn;font-weight:500;src:url(${staticF
 ${[500, 800].map(w => `@font-face{font-family:Vazirmatn;font-weight:${w};unicode-range:U+0000-024F,U+2000-206F,U+20AC,U+2122;src:url(${staticFile(`fonts/vazirmatn-latin-${w}-normal.woff2`)})}`).join('\n')}`; // Latin glyphs (English versions)
 
 let engine; // shared across shots; one WebGL renderer for the whole video
-const ready = new Set(); // sets whose splats are loaded
-function useEngine(set) {
-  const [e, setE] = useState(ready.has(set) ? engine : undefined);
+const ready = new Set(); // sets that are built and loaded
+function useEngine(sets) {
+  const [e, setE] = useState(sets.every(k => ready.has(k)) ? engine : undefined);
   useEffect(() => {
     if (e) return;
     const h = delayRender('three.js sets');
-    init(staticFile('assets/')).then(async x => { await x.need(set); ready.add(set); engine = x; setE(x); continueRender(h); }).catch(cancelRender);
+    init(staticFile('assets/')).then(async x => { await x.need(sets); sets.forEach(k => ready.add(k)); engine = x; setE(x); continueRender(h); }).catch(cancelRender);
   }, [e]);
   return e;
 }
@@ -37,7 +37,7 @@ function useEngine(set) {
 const postFor = (E, sh) => E.SETS[sh.set].post || (E.SHOTS.find(s => s.set === sh.set && s.cam === sh.cam && !s.extra) || E.SHOTS.find(s => s.set === sh.set)).post;
 
 function Shot({ sh, globalFrom, idx }) {
-  const E = useEngine(sh.set), ref = useRef(), frame = useCurrentFrame(), { fps } = useVideoConfig();
+  const E = useEngine([sh.set]), ref = useRef(), frame = useCurrentFrame(), { fps } = useVideoConfig();
   const scan = useMemo(() => {
     if (!E) return null; const r = E.scan(sh, fps, globalFrom);
     if (QA) console.log('QA ' + JSON.stringify({ i: idx, from: globalFrom, dur: sh.dur, set: sh.set, cam: sh.cam, beat: sh.beat, mb: r.mb, qa: r.qa }));
@@ -175,7 +175,7 @@ const runs = tl => tl.reduce((r, sh) => { const l = r[r.length - 1]; if (l && l[
 
 export const Video = ({ tl, ep: { VO, MUSIC, ACCENT_COLOR: color, LANG } }) => {
   ACCENT_COLOR = color; DIR = LANG === 'en' ? 'ltr' : 'rtl'; globalThis.LANG = LANG; // before init: the sets' labels read it
-  const E = useEngine();
+  const E = useEngine([...new Set(tl.map(sh => sh.set))]);
   const { fps, durationInFrames: N } = useVideoConfig(), voEnd = Math.min(Math.round(VO.duration * fps), N - 28); // short tail: keep the envelope monotonic
   // music ducked under the voice, swells for the outro, fades out at the loop point
   // no VO (captions only): music carries the video at full level; VO.dips = [[seconds, length]] = the music drops out (held silence before a twist)

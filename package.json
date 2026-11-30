@@ -5,7 +5,9 @@
   "scripts": {
     "studio": "remotion studio",
     "qa": "tools/qa.sh Lab",
-    "test": "node tools/contact_test.mjs && node tools/chain_test.mjs && node tools/hand_test.mjs"
+    "test": "node tools/contact_test.mjs && node tools/chain_test.mjs && node tools/hand_test.mjs",
+    "frames": "node tools/frames.mjs check --all",
+    "frames:save": "node tools/frames.mjs save --all"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.19.3",

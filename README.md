@@ -32,6 +32,7 @@ npm install
 npm run studio                          # the "Lab" composition: every feature on its own
 npm test                                # floor contact, clip chaining and hands, measured
 npm run qa                              # draft render of Lab with flags
+npm run frames                          # does Lab still look the same? (npm run frames:save accepts a new look)
 tools/render.sh Lab out/lab.mp4         # final render, HEVC
 ```
 

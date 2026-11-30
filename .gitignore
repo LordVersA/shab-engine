@@ -1,0 +1,12 @@
+.DS_Store
+node_modules/
+__pycache__/
+out/
+# 1.5 GB of downloaded / baked assets: kept on disk, not in git (CREDITS.txt is)
+assets/*
+!assets/CREDITS.txt
+sources/motion/ep*
+public/sfx/amb_hum.*
+public/sfx/amb_insects.*
+public/sfx/amb_truck.*
+public/sfx/amb_cemwind.*

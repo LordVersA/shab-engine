@@ -1,0 +1,18 @@
+{
+  "name": "shab-engine",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio",
+    "qa": "tools/qa.sh Lab",
+    "test": "node tools/contact_test.mjs && node tools/chain_test.mjs && node tools/hand_test.mjs"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.19.3",
+    "@remotion/cli": "4.0.547",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.547",
+    "three": "0.187.0"
+  }
+}

@@ -1,0 +1,26 @@
+camel: Camel - Free Model By Poly by Google (CC-BY) https://poly.pizza/m/dDiBJRKP5ux
+camel2: Camel - Free Model By Poly by Google (CC-BY) https://poly.pizza/m/1IBKBalN1yt
+palm1: Palm Tree - Free Model By Quaternius (CC0) https://poly.pizza/m/DsrrAYmucG
+palm2: Palm Tree - Free Model By Quaternius (CC0) https://poly.pizza/m/A6cKJYFsIb
+palm3: Palm Tree - Free Model By Quaternius (CC0) https://poly.pizza/m/P0tgwyXBgr
+adventurer: Adventurer - Free Model By Quaternius (CC0) https://poly.pizza/m/5EGWBMpuXq
+hooded: Hooded Adventurer - Free Model By Quaternius (CC0) https://poly.pizza/m/y9KWOVG21R
+king: King - Free Model By Quaternius (CC0) https://poly.pizza/m/I1gTjmuK2m
+farmer: Farmer - Free Model By Quaternius (CC0) https://poly.pizza/m/7pn3R6hPvE
+woman: Animated Woman - Free Model By Quaternius (CC0) https://poly.pizza/m/qJ2gsTUBHL
+horse: Horse - Free Model By Poly by Google (CC-BY) https://poly.pizza/m/5ocnVSh_ZF-
+Textures & HDRIs: Poly Haven (CC0) https://polyhaven.com
+bear: Running Brown Bear - Google Data Arts Team (CC-BY 3.0) https://poly.pizza/m/Coppphok4P
+bearcub: Bear Cub - Poly by Google (CC-BY 3.0) https://poly.pizza/m/dc_78YWzT_R
+animations (models/ual/*.json): Universal Animation Library 1+2 - Quaternius (CC0) https://quaternius.com, retargeted by tools/ual_bake.mjs
+sound effects (public/sfx): footsteps/impacts/cloth - Kenney "Impact Sounds" + "RPG Audio" (CC0) https://kenney.nl; amb_fire - "Fireplace Sound loop" (CC0) https://opengameart.org/content/fireplace-sound-loop; amb_night - Wolfgang_ "Crickets Ambient Noise - loopable" (CC0) https://opengameart.org/content/crickets-ambient-noise-loopable; amb_wind - synthesised (ffmpeg brown noise)
+businessman, casualman, worker, punkman, swat, woman2, suitwoman, soldierwoman, punkwoman, adventurerwoman: Quaternius (CC0) via Poly Pizza https://poly.pizza/m/JFrLIKqvCH /kZ3DmIoGip /Yg2bQZO6Hj /BTALZymknF /Btfn3G5Xv4 /nIItLV9nxS /sOUciDsoVV /oAArCNHjFB /djXoqejw6w /ZwF0K7WBmu
+more (Poly Haven, CC0, https://polyhaven.com): textures concrete_wall_008 cracked_concrete_wall dirty_concrete white_plaster_rough_02 blue_plaster_weathered peeling_painted_wall corrugated_iron_02 dirt floor_tiles_06 asphalt_02 painted_concrete; props (models/ph) sledgehammer_01 trowel_01 plastic_monobloc_chair_01 street_lamp_01 mounted_fluorescent_lights old_bed_frame painted_wooden_chair_01 vintage_oil_lamp flower_gazania potted_plant_02 wooden_candlestick brass_candleholders wooden_bucket_02 plastic_bottle_gallon painted_wooden_table; HDRIs graveyard_pathways hospital_room narrow_moonlit_road kloofendal_overcast
+pickup: Pickup Truck - Quaternius (CC0) https://poly.pizza/m/qn4grQgHm8
+bed_single: Bed Single - Quaternius (CC0) https://poly.pizza/m/ianC28eMOF
+more (Poly Haven, CC0, https://polyhaven.com): textures herringbone_parquet decrepit_wallpaper painted_plaster_wall beige_wall_001 cobblestone_01 linoleum_brown dark_wood forest_floor concrete_floor_worn_001 old_linoleum_flooring_01; props (models/ph) SchoolDesk_01 SchoolChair_01 standing_chalkboard_01 desk_lamp_arm_01 book_encyclopedia_set_01 wooden_bookshelf_worn bolt_action_rifle_7_62 ArmChair_01 Television_01 portable_cassette_player metal_office_desk drawer_cabinet clipboard office_notepads stationery_supplies hanging_industrial_lamp metal_stool_01 wall_clock street_lamp_02 modular_urban_apartments_facade wooden_display_shelves_01 painted_wooden_bench pine_tree_01 tree_small_02 CoffeeTable_01 mantel_clock_01 wheelchair_01 round_spectacles postcard_set_01 fancy_picture_frame_01 WoodenChair_01 ClassicNightstand_01 covered_car; HDRIs old_room reading_room unfinished_office_night misty_dawn lakeside_dawn cobblestone_street_night modern_buildings_night
+
+Real places (Gaussian splats, assets/splats)
+aachen: 'aachen' from huggingface.co/datasets/mini99/Gaussian-Splat, CC BY 4.0 (as stated by the uploader; original author not verified). Cropped, levelled, repacked by tools/splat_prep.py.
+models/ewer.glb: made with TRELLIS.2 from 'Ewer', Metropolitan Museum of Art 91.1.183, CC0, https://commons.wikimedia.org/wiki/File:Ewer_MET_LC-91_1_183.jpg
+fonts (public/fonts): Vazirmatn, SIL Open Font License 1.1, https://github.com/rastikerdar/vazirmatn

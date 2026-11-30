@@ -1,0 +1,30 @@
+// Lab composition: no voice, one shot per feature in demo/rigtest.js (rack focus, follow cam, dolly zoom, shake).
+export const VO = { duration: 0 };
+export const MUSIC = null;
+export const ACCENT_COLOR = '#36e0ff';
+const SHOTS = [
+  { set: 'rigtest', cam: 'talk', beat: 'talk', secs: 5, rack: { to: 'talker', at: .12, len: .2 }, move: { yaw: -6 } },
+  { set: 'rigtest', cam: 'walk', beat: 'walk', secs: 4, follow: 'walker', followOff: [0, 1, 0], followK: .85, move: { yaw: 25 } },
+  { set: 'rigtest', cam: 'vertigo', beat: 'vertigo', secs: 4, move: { lens: 24 }, ease: 'in', look: 'night', lookAmt: 1 },
+  { set: 'rigtest', cam: 'blast', beat: 'blast', secs: 4, shake: [[.8, 1.2, 3.5]], push: .1, sfx: [[.8, 'punch', .5], [1.45, 'fall', .45]] },
+  { set: 'rigtest', cam: 'tumble', beat: 'tumble', secs: 4 },
+  { set: 'rigtest', cam: 'puppet', beat: 'puppet', secs: 5 },
+  { set: 'rigtest', cam: 'lineup', beat: 'lineup', secs: 2, look: 'bleach', lookAmt: 1 },
+  { set: 'rigtest', cam: 'lineup2', beat: 'lineup', secs: 2, look: 'fuji', lookAmt: 1 },
+  { set: 'rigtest', cam: 'path', beat: 'path', secs: 6, look: 'none' },
+  { set: 'rigtest', cam: 'carry', beat: 'carry', secs: 4 },
+  { set: 'rigtest', cam: 'castM', beat: 'lineup', secs: 2 },
+  { set: 'rigtest', cam: 'castF', beat: 'lineup', secs: 2 },
+  { set: 'moments', cam: 'held', secs: 2 }, { set: 'moments', cam: 'slope', secs: 9 },
+  { set: 'moments', cam: 'shake', secs: 3.2 }, { set: 'moments', cam: 'shoulder', secs: 3 }, { set: 'moments', cam: 'pass', secs: 3.5 },
+  ...['dust', 'rain', 'snow', 'mist'].map(beat => ({ set: 'air', cam: 'street', beat, secs: 3 })),
+  { set: 'air', cam: 'market', beat: 'market', secs: 4 }, { set: 'air', cam: 'protest', beat: 'protest', secs: 4 },
+  ...[0, 1, 2, 3, 4, 5, 6].map(i => ({ set: 'rigtest', cam: 'gen', beat: `gen${i}`, secs: i === 6 ? 3 : 4, look: 'none' })),
+  ...[6, 8, 6].map((secs, i) => ({ set: 'rigtest', cam: 'gen', beat: `chain${i}`, secs, look: 'none' })),
+  ...[11.5, 7, 6, 3].map((secs, i) => ({ set: 'rigtest', cam: ['gen', 'gen', 'gen2', 'gen3'][i], beat: `combo${i}`, secs, look: 'none' })),
+  ...[0, 1].map(i => ({ set: 'rigtest', cam: 'crydown', beat: `gen${i}`, secs: 4, look: 'none' })),
+  { set: 'rigtest', cam: 'solid', beat: 'solid0', secs: 4, look: 'none' }, { set: 'rigtest', cam: 'handcam', beat: 'solid1', secs: 4, look: 'none' },
+  ...['wide', 'walk', 'close', 'night'].map(cam => ({ set: 'place', cam, beat: cam, secs: 3, look: 'kodak', ...(cam === 'walk' ? { follow: 'walker', followOff: [0, 1, 0], move: { yaw: 12 } } : cam === 'wide' ? { move: { yaw: 8 }, push: .05 } : {}) })),
+  { set: 'place', cam: 'prop', beat: 'prop', secs: 4, look: 'kodak' },
+];
+export const timeline = fps => { let from = 0; return SHOTS.map(sh => { const dur = Math.round(sh.secs * fps), o = { ...sh, from, dur, chunks: [] }; from += dur; return o; }); };

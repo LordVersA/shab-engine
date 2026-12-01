@@ -3,6 +3,7 @@ import { poseAll } from '../actors/pose_all.js';
 import { SETS } from '../core/state.js';
 import { v3 } from '../core/util.js';
 import { aim, view } from '../render/camera.js';
+import { contactCheck } from './contact.js';
 import { gripCheck } from './grip.js';
 import { peopleCheck } from './people.js';
 import { propCheck, viewCheck } from './props.js';
@@ -113,7 +114,8 @@ function inspect({ N, fps, pose, mix, roots, meshes, moving, BP, turn, cams }) {
 			N
 		),
 		qa = [],
-		grips = gripCheck(mix);
+		grips = gripCheck(mix),
+		touch = contactCheck(mix);
 	let view1 = null;
 	for (let f = 0; f < N; f += 3) {
 		const { cam, dist } = pose(f),
@@ -125,6 +127,7 @@ function inspect({ N, fps, pose, mix, roots, meshes, moving, BP, turn, cams }) {
 			}
 		people.A.forEach(a => (a.on = shown(a.r)));
 		grips.sample({ f, lt: f / fps, cam });
+		touch.sample({ f, lt: f / fps, cam });
 		people.sample({ f, cam, meshes: vis, moving });
 		if (f % 15 === 0) view1 ||= viewCheck({ f, cam, dist, meshes: vis });
 		if (f === 0) {
@@ -133,7 +136,8 @@ function inspect({ N, fps, pose, mix, roots, meshes, moving, BP, turn, cams }) {
 			qa.push(...propCheck({ meshes: vis, still: vis.filter(m => !moving.has(m)), cam, bones: pts }));
 		}
 	}
-	qa.push(...grips.finish());
+	qa.push(...grips.finish(), ...touch.finish());
+	if (touch.report().length) console.log('CONTACT ' + touch.report().join(' | '));
 	if (grips.all.some(c => c.first))
 		console.log(
 			'GRIP ' +

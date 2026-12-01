@@ -1,7 +1,26 @@
 // What the checker (src/qa) must and must not report: one tiny set per case. Run: npm run test:qa. Not part of the Lab.
 // CASES: name -> [what must be reported (or null = nothing at all), builder(s, S), camera / shot changes]
 import * as THREE from 'three';
-import { DAY, G, M, STORY_SETS, carry, footIK, handle, handshake, ph, physics, pose, std, walkPath } from '../src/index.js';
+import {
+	DAY,
+	G,
+	M,
+	STORY_SETS,
+	carry,
+	clasp,
+	footIK,
+	handle,
+	handshake,
+	hug,
+	lay,
+	leanOn,
+	ph,
+	physics,
+	pose,
+	sit,
+	std,
+	walkPath
+} from '../src/index.js';
 
 const B = (s, size, p, col = '#8a7a6a') => M(new THREE.BoxGeometry(...size), std({ color: col, roughness: 0.8 }), p, s);
 const man = (s, clip = 'Idle_Loop', p = [0, 0, 0], ry = 0.4, o) => pose(s, 'farmer', clip, p, ry, o);
@@ -141,7 +160,119 @@ export const CASES = {
 				at: [-0.1, -0.3, 0.32]
 			})
 	],
+	seat_gone: [
+		/does not touch \(the seat/,
+		(s, anim) => {
+			const b = stool(s);
+			sit(man(s), b);
+			anim.push((t, sh) => (b.position.y = 0.23 - 0.1 * Math.min(1, sh.lt || 0)));
+		}
+	],
+	seat_too_high: [
+		/is inside \(the seat/,
+		(s, anim) => {
+			const b = stool(s);
+			sit(man(s), b);
+			anim.push((t, sh) => (b.position.y = 0.23 + 0.08 * Math.min(1, sh.lt || 0)));
+		}
+	],
+	seat_foot_slides: [
+		/feet slide/,
+		(s, anim) => {
+			const S = sit(man(s), stool(s)),
+				x = S.P.S.feet.map(f => f.p.x);
+			anim.push((t, sh) => S.P.S.feet.forEach((f, i) => (f.p.x = x[i] + 0.08 * Math.min(1, sh.lt || 0))));
+		}
+	],
+	lay_short: [
+		/does not touch \(right hand/,
+		s => lay(man(s, 'Idle_Loop', [0, 0, 0], 0), 'R', B(s, [1, 0.9, 0.3], [0, 0.45, 1.4]), { spot: [-0.2, 0.9, 1.4] })
+	],
+	lay_slides: [
+		/slides on \(right hand/,
+		(s, anim) => {
+			const b = B(s, [1, 0.9, 0.3], [0, 0.45, 0.45]);
+			lay(man(s, 'Idle_Loop', [0, 0, 0], 0), 'R', b, { spot: [-0.2, 0.9, 0.42] });
+			anim.push((t, sh) => (b.position.z = 0.45 + 0.8 * Math.min(1, (sh.lt || 0) / 1.5)));
+		}
+	],
+	lay_sunk: [
+		/is inside \(right hand/,
+		(s, anim) => {
+			const L = lay(man(s, 'Idle_Loop', [0, 0, 0], 0), 'R', B(s, [1, 0.9, 0.3], [0, 0.45, 0.45]), { spot: [-0.2, 0.9, 0.42] });
+			let y = null;
+			anim.push(() => L.fixed && ((y ??= L.fixed.p.y), (L.fixed.p.y = y - 0.04)));
+		}
+	],
+	lean_far: [/does not touch \(leans/, s => leanOn(man(s, 'Idle_Loop', [0, 0, 0.6], 0), B(s, [3, 1.2, 0.2], [0, 0.6, -0.6]))],
+	hug_far: [
+		/does not touch \(hugs/,
+		s => hug(pose(s, 'woman', 'Idle_Loop', [-0.55, 0, 0], Math.PI / 2), pose(s, 'farmer', 'Idle_Loop', [0.55, 0, 0], -Math.PI / 2))
+	],
+	clasp_far: [
+		/does not touch \(left hand/,
+		s => clasp(pose(s, 'woman', 'Idle_Loop', [-1.2, 0, 0], 0), 'L', pose(s, 'farmer', 'Idle_Loop', [1.2, 0, 0], 0), 'R')
+	],
+	hug_heads_meet: [
+		/is inside \(hugs/,
+		s => {
+			const b = pose(s, 'casualman', 'Idle_Loop', [0.28, 0, 0], -Math.PI / 2);
+			hug(pose(s, 'woman', 'Idle_Loop', [-0.28, 0, 0], Math.PI / 2), b);
+			s.userData.reach.push(() => b.o.getObjectByName('Neck').rotateZ(0.7));
+			s.userData.reach.push(() => b.o.getObjectByName('Neck').updateMatrixWorld(true));
+		}
+	],
 	// innocent
+	ok_sit_down: [
+		null,
+		s => {
+			const a = pose(s, 'woman', 'Idle_Loop', [0, 0, 0], 0);
+			sit(a, ph(s, 'painted_wooden_chair_01', [0, 0, 0]), { at: 0.1, time: 1.6 });
+		}
+	],
+	ok_sit_hands: [
+		null,
+		s => {
+			const a = man(s);
+			sit(a, stool(s));
+			for (const h of ['L', 'R']) lay(a, h, a, { spot: 'thigh' + h });
+		}
+	],
+	ok_sit_soft: [
+		null,
+		s => sit(man(s), M(new THREE.BoxGeometry(0.7, 0.4, 0.7, 28, 4, 28), std({ color: '#744' }), [0, 0.2, 0], s), { soft: 0.06 })
+	],
+	ok_walk_sit: [
+		null,
+		s => {
+			// comes past the chair, so that only a little turn is left
+			const a = pose(s, 'woman', 'Walk', [-1, 0, -1.6], 0),
+				S = sit(a, ph(s, 'painted_wooden_chair_01', [0, 0, 0]), { at: 3.6, time: 1.4 }),
+				[x, , z] = S.stand;
+			walkPath(a, [[-1, 0, -1.6], [-0.75, 0, -0.5], [x - 0.35, 0, z - 0.25], S.stand], { v: 1, face: S.face }); // prettier-ignore
+		},
+		{ dur: 170 }
+	],
+	ok_lean: [null, s => leanOn(man(s, 'Idle_Loop', [0, 0, -0.12], 0), B(s, [2.4, 2.4, 0.2], [0, 1.2, -0.5]), { at: 0.2 })],
+	ok_hug: [
+		null,
+		s =>
+			hug(pose(s, 'woman', 'Idle_Loop', [-0.28, 0, 0], Math.PI / 2), pose(s, 'casualman', 'Idle_Loop', [0.28, 0, 0], -Math.PI / 2), {
+				at: 0.2
+			})
+	],
+	ok_clasp: [
+		null,
+		s => clasp(pose(s, 'woman', 'Idle_Loop', [-0.28, 0, 0], 0), 'L', pose(s, 'farmer', 'Idle_Loop', [0.28, 0, 0], 0), 'R', { at: 0.3 })
+	],
+	ok_support: [
+		null,
+		s => {
+			const [a, b] = [pose(s, 'worker', 'Idle_Loop', [-0.26, 0, 0], 0), pose(s, 'king', 'Idle_Loop', [0.26, 0, 0], 0)];
+			lay(a, 'L', b, { spot: 'lowbackR', at: 0.3 });
+			lay(b, 'R', a, { spot: 'shoulderL', at: 0.3 });
+		}
+	],
 	ok_carry: [
 		null,
 		s => {
@@ -305,5 +436,5 @@ for (const [name, [, build, o = {}]] of Object.entries(CASES)) {
 			post: { exposure: 1, ao: 1, bloom: [0.3, 0.5, 0.9], grade: G({ tint: [1, 1, 1], sat: 1, contrast: 1, vignette: 0.2 }) }
 		};
 	};
-	SHOTS.push({ set: `qa_${name}`, cam: 'c', dur: 60, from: 0, name });
+	SHOTS.push({ set: `qa_${name}`, cam: 'c', dur: o.dur || 60, from: 0, name });
 }

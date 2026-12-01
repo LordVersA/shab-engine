@@ -1,4 +1,6 @@
 // Lab composition: no voice, one shot per feature in demo/rigtest.js (rack focus, follow cam, dolly zoom, shake).
+import { CONTACT } from './contact.js';
+
 export const VO = { duration: 0 };
 export const MUSIC = null;
 export const ACCENT_COLOR = '#36e0ff';
@@ -76,7 +78,8 @@ const SHOTS = [
 	{ set: 'carry', cam: 'bottleClose', secs: 5 },
 	{ set: 'carry', cam: 'crate', secs: 5 },
 	{ set: 'carry', cam: 'hammer', secs: 2 },
-	{ set: 'carry', cam: 'hammer2', secs: 2 }
+	{ set: 'carry', cam: 'hammer2', secs: 2 },
+	...Object.entries(CONTACT).map(([cam, [, secs]]) => ({ set: 'contact_' + cam, cam, secs }))
 ];
 export const timeline = fps => {
 	let from = 0;

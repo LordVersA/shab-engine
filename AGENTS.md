@@ -19,6 +19,8 @@ so **everything must be a pure function of time**: no springs, no history, no `M
 | walking and avoidance / gaze, blinks / characters | `actors/walk.js` / `actors/gaze.js` / `actors/cast.js` |
 | arm and foot IK / fingers / hands out of the own body | `actors/ik.js` / `actors/hands.js` / `actors/guard.js` |
 | **really hold a thing** (`carry`: grab, carry, put down) | `actors/carry.js`, `actors/carry_path.js`; holds are listed in a project's holds.js and solved by `modules/hold/tools/bake.mjs` |
+| **really sit** (`sit`: sit down, sit, get up; cushions give way) | `actors/sit.js`, `actors/sit_path.js`, `actors/dent.js` |
+| **hands laid on things and people** (`lay`) / lean, hug, hold hands (`leanOn`, `hug`, `clasp`) | `actors/lay.js` (`spots.js`) / `actors/touching.js` |
 | carry things the old way / reach, handshake, pass / hair sway | `actors/handle.js` / `actors/moments.js` / `actors/sway.js` |
 | physics manual and API | `physics/physics.js` |
 | falls / limbs stopping at surfaces / stepping and recording / colliders | `physics/{ragdoll,puppet,world,shapes}.js` |
@@ -29,7 +31,8 @@ so **everything must be a pure function of time**: no springs, no history, no `M
 | shared set pieces (day light, cards, mountains, labels) | `scene/kit.js` |
 | weather, haze / crowds / particles / Gaussian splats | `world/{weather,crowd,particles,splat}.js` |
 | footsteps, motion blur count / QA checks: people / props and camera / ray casts | `qa/scan.js` / `qa/people.js` / `qa/props.js` / `qa/{space,bvh}.js` |
-| self-contained parts (`hold`: grasps on real skin) and their rules | `modules/<name>/`, `modules/README.md` |
+| QA of contacts: gap, depth, sliding on the drawn skin | `qa/contact.js` |
+| self-contained parts (`hold`: grasps on real skin; `body`: skin, seats, palms on surfaces) and their rules | `modules/<name>/`, `modules/README.md` |
 | Remotion layer: root, shot, captions, title, sound | `Video.jsx`, `video/*` |
 | video → composition / script timings → frames | `composition.jsx` / `timeline.js` |
 

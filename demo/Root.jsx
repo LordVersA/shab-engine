@@ -3,6 +3,7 @@ import { comp } from '../src/composition.jsx';
 import './rigtest.js';
 import './air.js';
 import './carry.js';
+import './contact.js';
 import './moments.js';
 import './place.js';
 import * as lab from './lab.js';

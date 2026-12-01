@@ -15,7 +15,7 @@ const serveUrl = await bundle({ entryPoint: 'demo/qa_entry.jsx', publicDir: 'pub
 	b = await openBrowser('chrome', opt),
 	got = [];
 const onBrowserLog = l =>
-	l.text.startsWith('GRIP ')
+	/^(GRIP|CONTACT) /.test(l.text)
 		? lab && console.log(l.text)
 		: l.text.startsWith('CASE ')
 			? got.push(JSON.parse(l.text.slice(5)))

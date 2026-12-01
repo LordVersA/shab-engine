@@ -1,3 +1,4 @@
+import { check } from '../core/strict.js';
 import * as THREE from 'three';
 import { sat, smooth } from '../core/math.js';
 
@@ -39,7 +40,7 @@ export function lutTex(name) {
 	if (LUTS[name]) return LUTS[name];
 	const N = 33,
 		d = new Uint8Array(N * N * N * 4),
-		f = LOOKS[name] || LOOKS.none;
+		f = LOOKS[check('look', name, Object.keys(LOOKS))];
 	for (let b = 0; b < N; b++)
 		for (let g = 0; g < N; g++)
 			for (let r = 0; r < N; r++) {

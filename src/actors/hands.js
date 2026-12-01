@@ -1,3 +1,4 @@
+import { check } from '../core/strict.js';
 import * as THREE from 'three';
 import { AS } from '../assets/library.js';
 import { sat, smooth } from '../core/math.js';
@@ -19,6 +20,10 @@ export const HAND = {
 };
 // hands(a, [[at, 'R' | 'L' | 'both', pose], ...]): finger pose from `at` s into the shot (pose null = automatic again), eased over .25 s
 export function hands(a, seq) {
+	for (const [, side, pose] of seq) {
+		check('hand', side, ['R', 'L', 'both']);
+		if (pose != null) check('finger pose', pose, Object.keys(HAND));
+	}
 	(a.mixer.handSeq ||= []).push(...seq);
 	a.mixer.handSeq.sort((x, y) => x[0] - y[0]);
 	return a;

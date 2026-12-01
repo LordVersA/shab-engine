@@ -37,6 +37,7 @@ function setPlace() {
 		anim,
 		marks: { walker: walker.g },
 		ground: 'concrete',
+		beats: ['wide', 'walk', 'close', 'night', 'prop'],
 		cams: {
 			wide: { t: [0.6, 2.5, -0.6], hh: 4.2, elev: 3, yaw: 212, lens: 24, dof: 0.6 },
 			walk: { t: [0, 1, 0], hh: 1.5, elev: 5, yaw: 170, lens: 35, dof: 1 },

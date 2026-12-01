@@ -19,6 +19,8 @@
 //   Puppets also stop at walls: rooms and tall things (> 1.2 m) block the whole body, not only the limbs (it slides along the wall).
 //   What the physics changes is low-passed over time (+-.1 s, look-ahead in the record), so a limb resting on something doesn't tremble.
 
+import { check } from '../core/strict.js';
+import { RAGP } from './ragdoll.js';
 import { CAST } from '../actors/cast.js';
 import { sceneOf } from '../actors/moments.js';
 import { v3 } from '../core/util.js';
@@ -46,6 +48,12 @@ export function physics(s, { beats, ground = 0, area = [0, 0, 30], g = -9.81 } =
 	};
 	P.statics = [];
 	P.ragdoll = (a, o = {}) => {
+		if (o.hit?.part)
+			check(
+				'body part',
+				o.hit.part,
+				RAGP.map(r => r[0])
+			);
 		P.rags.push({ a, o: { at: o.hit?.at ?? 0, stun: 0.85, tone: 0.3, stagger: 0.5, protect: 1, mass: 70, ...o } });
 		return a;
 	};

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { clipOf } from './cast.js';
 import { AS, fit } from '../assets/library.js';
 import { pick, rng, v3 } from '../core/util.js';
 
@@ -22,7 +23,7 @@ const hash = s => {
 	for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
 	return ((h >>> 1) % 2147483645) + 1;
 };
-export function actor(scene, kind, { clip = 'Idle_Neutral', robe = false, t0 = 0, speed = 1 } = {}) {
+export function actor(scene, kind, { clip, robe = false, t0 = 0, speed = 1 } = {}) {
 	const src = AS[kind],
 		o = cloneSkinned(src.scene),
 		g = new THREE.Group(),
@@ -47,7 +48,7 @@ export function actor(scene, kind, { clip = 'Idle_Neutral', robe = false, t0 = 0
 		}
 	});
 	const mixer = new THREE.AnimationMixer(o),
-		a = src.animations.find(c => c.name.split('|').pop() === clip) || src.animations[0];
+		a = clip ? clipOf(kind, clip) : src.animations.find(c => c.name.split('|').pop() === 'Idle_Neutral') || src.animations[0];
 	mixer.clipAction(a).play();
 	mixer.kind = kind;
 	mixer.t0 = t0;
@@ -71,7 +72,7 @@ export function pose(s, kind, clip, pos, look, o = {}) {
 	a.g.position.set(...pos);
 	if (typeof look === 'number') a.g.rotation.y = look;
 	else a.g.lookAt(look[0], pos[1], look[1]);
-	if (o.hold === 'end') a.mixer.hold = AS[kind].animations.find(c => c.name.endsWith(clip)).duration - 0.02;
+	if (o.hold === 'end') a.mixer.hold = clipOf(kind, clip).duration - 0.02;
 	return a; // hair/backpack sway: sway(a) in sway.js, off for now
 }
 export const recolor = (a, col) =>

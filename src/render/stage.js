@@ -1,4 +1,5 @@
 // init(): the renderer, the assets and the physics engine, once. Returns what the Remotion layer calls: need, view, scan, draw.
+import { check } from '../core/strict.js';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { texReady } from '../assets/library.js';
@@ -24,12 +25,12 @@ export const init = base =>
 		renderer.shadowMap.autoUpdate = false;
 		await loadAssets(renderer);
 		const draw = makeDraw(renderer, makePipeline(renderer));
-		await document.fonts.load('800 44px Vazirmatn');
+		if (!(await document.fonts.load('800 44px Vazirmatn')).length) throw new Error('the Vazirmatn font did not load');
 		await RAPIER.init({}); // physics WASM (src/physics/)
 		// builds the named sets (once each) and waits for their textures and real places (src/world/splat.js); nothing else is built
 		const need = async keys => {
 			for (const k of keys) {
-				if (!STORY_SETS[k]) throw new Error(`unknown set '${k}'`);
+				check('set', k, Object.keys(STORY_SETS));
 				SETS[k] ||= STORY_SETS[k]();
 			}
 			await texReady();

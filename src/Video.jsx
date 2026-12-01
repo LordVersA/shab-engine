@@ -1,3 +1,7 @@
+import { useMemo } from 'react';
+import { validate } from './qa/validate.js';
+import { OVERLAYS } from './video/overlays.js';
+import { SFX } from './video/sound.jsx';
 import { AbsoluteFill, Audio, Sequence, interpolate, staticFile, useVideoConfig } from 'remotion';
 import { Captions } from './video/Captions.jsx';
 import { THUMB } from './video/options.js';
@@ -5,7 +9,7 @@ import { Shot } from './video/Shot.jsx';
 import { FONT, theme } from './video/theme.js';
 import { useEngine } from './video/use_engine.js';
 
-export { OVERLAYS } from './video/overlays.js';
+export { OVERLAYS };
 
 const runs = tl =>
 	tl.reduce((r, sh) => {
@@ -20,6 +24,7 @@ export const Video = ({ tl, ep: { VO, MUSIC, ACCENT_COLOR: color, LANG } }) => {
 	theme.dir = LANG === 'en' ? 'ltr' : 'rtl';
 	globalThis.LANG = LANG; // before init: the sets' labels read it
 	const E = useEngine([...new Set(tl.map(sh => sh.set))]);
+	useMemo(() => E && validate(tl, E.SETS, E.SHOTS, SFX, OVERLAYS), [E, tl]);
 	const { fps, durationInFrames: N } = useVideoConfig(),
 		voEnd = Math.min(Math.round(VO.duration * fps), N - 28); // short tail: keep the envelope monotonic
 	// music ducked under the voice, swells for the outro, fades out at the loop point

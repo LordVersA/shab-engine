@@ -58,7 +58,6 @@ export function Shot({ sh, globalFrom, idx }) {
 	const steps = (sh.steps !== false && scan?.steps) || [],
 		ground = E?.SETS[sh.set].ground || 'dirt';
 	const Overlay = sh.overlay && OVERLAYS[sh.overlay];
-	if (sh.overlay && !Overlay) throw new Error(`unknown overlay '${sh.overlay}'`);
 	const titleEnd = sh.titleDur ? Math.round(sh.titleDur * fps) : sh.dur,
 		titleOn = THUMB || (sh.title && frame < titleEnd); // titleDur (s): the card, then captions
 	return (
@@ -68,7 +67,7 @@ export function Shot({ sh, globalFrom, idx }) {
 				<SfxAt key={'st' + i} f={x.f} src={SFX[ground](i + globalFrom)} vol={x.vol * STEP_VOL} />
 			))}
 			{(sh.sfx || []).map(([at, name, vol = 0.8], i) => (
-				<SfxAt key={'fx' + i} f={Math.round(at * fps)} src={SFX[name] ? SFX[name](i + globalFrom) : name} vol={vol} />
+				<SfxAt key={'fx' + i} f={Math.round(at * fps)} src={name in SFX ? SFX[name](i + globalFrom) : name} vol={vol} />
 			))}
 			{sh.myopia && <Myopia m={sh.myopia} lt={frame / fps} />}
 			{sh.tag && frame / fps < sh.tag[3] && (

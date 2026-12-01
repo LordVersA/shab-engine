@@ -1,3 +1,4 @@
+import { check } from '../core/strict.js';
 import * as THREE from 'three';
 import { v3 } from '../core/util.js';
 import { poseAt } from './drive.js';
@@ -9,6 +10,7 @@ import { grips, holdW } from './hands.js';
 // snap: [x,y,z] metres from the wrist in world axes for one hand (y -.2 = hangs below the fingers); upright: keeps it level instead of turning with the wrist, in the chest frame for 'both' = the object waits exactly where the hand will be at the first grab (put a table / crate under it),
 // so it is picked up without a jump; for carrying from the start grab at 0. under: an object (table, crate) moved below that spot.
 export function handle(a, obj, seq, { snap, under, upright, grip = true } = {}) {
+	for (const [, side] of seq) if (side != null) check('hand', side, ['R', 'L', 'both']);
 	if (grip) grips(a, lt => ({ R: holdW(seq, lt, 'R'), L: holdW(seq, lt, 'L') })); // fingers close on it (src: IK layer below)
 	obj.updateMatrixWorld(true);
 	(a.mixer.props ||= []).push({

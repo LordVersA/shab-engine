@@ -1,3 +1,4 @@
+import { bone, check } from '../core/strict.js';
 import * as THREE from 'three';
 import { smooth } from '../core/math.js';
 import { v3 } from '../core/util.js';
@@ -14,6 +15,8 @@ export const where = (q, t, sh) => (typeof q === 'function' ? v3(...q(t, sh)) : 
 // reach(a, 'R' | 'L', target, at, len, { fade, grip }): the arm goes to target (point / Object3D / fn(t, sh) -> [x,y,z]) from `at` s,
 // holds `len` s (Infinity = stays), easing in and out over `fade` s; grip 0-1 closes the fingers. The wrist goes to the target (the palm is ~8 cm past it).
 export function reach(a, side, target, at, len = Infinity, { fade = 0.45, grip = 0 } = {}) {
+	check('hand', side, ['R', 'L']);
+	bone(a, 'Wrist' + side);
 	const W = lt => smooth((lt - at) / fade) * smooth((at + len - lt) / fade);
 	if (grip) grips(a, lt => ({ [side]: W(lt) * grip }));
 	(sceneOf(a.g).userData.reach ||= []).push((t, sh) => {

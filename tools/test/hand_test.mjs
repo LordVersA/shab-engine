@@ -16,7 +16,7 @@ const AS = {},
 	sat = x => Math.min(1, Math.max(0, x)),
 	smooth = x => ((x = sat(x)), x * x * (3 - 2 * x));
 const E = evalSrc(
-	['actors/ik.js', 'actors/hands.js', 'actors/guard.js'],
+	['core/strict.js', 'actors/ik.js', 'actors/hands.js', 'actors/guard.js'],
 	{
 		THREE,
 		AS,

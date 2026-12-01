@@ -1,3 +1,4 @@
+import { check } from '../core/strict.js';
 import * as THREE from 'three';
 import { EASE, sat } from '../core/math.js';
 import { SETS } from '../core/state.js';
@@ -9,6 +10,7 @@ import { LENS } from './lens.js';
 // shot camera. cams: { t, hh, elev, yaw, fov | lens (mm), dof, roll, focus }; shot: push, move { t, yaw, elev, hh, lens|fov (dolly zoom), roll }, ease,
 // follow (set.marks name) + followOff + followK, rack { to, at, len }, shake [[at s, amp, decay]], handheld (drift scale)
 export const view = (shot, ctx) => {
+	check('camera', shot.cam, Object.keys(SETS[shot.set].cams));
 	const set = SETS[shot.set],
 		c = { ...set.cams[shot.cam], ...(shot.camOverride || {}) };
 	const e = sat(shot.lp || 0),
@@ -28,7 +30,11 @@ export const view = (shot, ctx) => {
 	return { sh: shot, set, c, cam, dist, fov, mvT, roll: (c.roll || 0) + (mv.roll || 0) * k, dir: isoDir(c.yaw, c.elev), ctx };
 };
 export const mark = (set, q) =>
-	typeof q === 'string' ? set.marks[q].getWorldPosition(v3(0, 0, 0)) : q.isObject3D ? q.getWorldPosition(v3(0, 0, 0)) : v3(...q);
+	typeof q === 'string'
+		? set.marks[check('mark', q, Object.keys(set.marks || {}))].getWorldPosition(v3(0, 0, 0))
+		: q.isObject3D
+			? q.getWorldPosition(v3(0, 0, 0))
+			: v3(...q);
 // camera at time t (draw + scan): target, slow pan, handheld drift, shake impulses, roll; jitter = sub-pixel view offset
 export function aim(v, t, jitter) {
 	const { set, c, cam, sh, dir } = v,

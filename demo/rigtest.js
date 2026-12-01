@@ -337,6 +337,22 @@ function setRigtest() {
 		scene: s,
 		anim,
 		marks: { walker: walker.g, lantern, talker: talker.g },
+		beats: [
+			'talk',
+			'walk',
+			'vertigo',
+			'blast',
+			'tumble',
+			'puppet',
+			'lineup',
+			'path',
+			'carry',
+			'solid0',
+			'solid1',
+			...[0, 1, 2, 3, 4, 5, 6].map(i => `gen${i}`),
+			...[0, 1, 2].map(i => `chain${i}`),
+			...[0, 1, 2, 3].map(i => `combo${i}`)
+		],
 		cams: {
 			talk: { t: [-0.15, 1, 0.1], hh: 1.75, elev: 6, yaw: 8, lens: 85, dof: 2, focus: [0.3, 0.4, 1.6] },
 			walk: { t: [0, 1, 3.4], hh: 1.9, elev: 8, yaw: -20, lens: 35, dof: 1.4 },

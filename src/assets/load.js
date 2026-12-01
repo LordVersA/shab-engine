@@ -8,13 +8,18 @@ import { SDF } from '../actors/guard.js';
 import { BASE, setEnv } from '../core/state.js';
 import { makeMats } from '../scene/materials.js';
 import { ENVX, GLBX, HDRX, PH } from './catalog.js';
-import { AS, PALMS } from './library.js';
+import { AS, LM, PALMS, texReady } from './library.js';
 
 export async function loadAssets(renderer) {
 	const ENV = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 	const pm = new THREE.PMREMGenerator(renderer),
-		gl = new GLTFLoader(),
-		rg = new HDRLoader();
+		gl = new GLTFLoader(LM),
+		rg = new HDRLoader(LM),
+		get = async f => {
+			const r = await fetch(BASE + f);
+			if (!r.ok) throw new Error(`${f}: ${r.status} ${r.statusText}`);
+			return r;
+		};
 	// Cap the sun/moon disc in these HDRIs (half-float bits sort like the values): sets add their own sun, and r187's PMREM keeps all of the disc's energy (r160 lost much of it).
 	const HDR_CAP = { goegap: 30000, moonlit_golf: 30000, narrow_moonlit_road: 35000, graveyard_pathways: 45000 };
 	const loadHdr = async (url, capTo) => {
@@ -39,23 +44,24 @@ export async function loadAssets(renderer) {
 	);
 	await Promise.all(PH.map(async k => (AS[k] = await gl.loadAsync(`${BASE}models/ph/${k}/${k}.gltf`)))); // Poly Haven CC0 props
 	await Promise.all(GLBX.map(async k => (AS[k] = await gl.loadAsync(`${BASE}models/${k}.glb`)))); // extra CC0 models (src/assets/catalog.js)
-	SDF.idx = await (await fetch(`${BASE}models/gen/sdf.json`)).json();
-	SDF.bin = new Int8Array(await (await fetch(`${BASE}models/gen/sdf.bin`)).arrayBuffer());
+	SDF.idx = await (await get('models/gen/sdf.json')).json();
+	SDF.bin = new Int8Array(await (await get('models/gen/sdf.bin')).arrayBuffer());
 	const UAL = Object.fromEntries(
 		await Promise.all(
 			['m', 'f'].map(async k => [
 				k,
-				(await Promise.all(['ual', 'gen'].map(async d => (await fetch(`${BASE}models/${d}/${k}.json`)).json())))
+				(await Promise.all(['ual', 'gen'].map(async d => (await get(`models/${d}/${k}.json`)).json())))
 					.flat()
 					.map(c => Object.assign(THREE.AnimationClip.parse(c), { root: c.root, hand: c.hand }))
 			])
 		)
 	);
 	for (const [k, fam] of Object.entries(CAST)) {
-		AS[k] ||= await gl.loadAsync(`${BASE}models/${k}.glb`);
+		if (!(k in AS)) AS[k] = await gl.loadAsync(`${BASE}models/${k}.glb`);
 		AS[k].animations.push(...UAL[fam]);
 		matte(AS[k].scene);
 	} // cast (src/actors, src/render) + Quaternius UAL 1+2 (CC0), tools/bake/ual_bake.mjs
 	setEnv({ ENV, ENV_DAY, ENV_NIGHT, ENV_SKY });
 	makeMats();
+	await texReady();
 }

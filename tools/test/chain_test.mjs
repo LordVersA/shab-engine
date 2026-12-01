@@ -15,7 +15,7 @@ for (const f of 'mf')
 		for (const c of JSON.parse(fs.readFileSync(`assets/models/${d}/${f}.json`)))
 			(clips[f] ||= {})[c.name] = Object.assign(THREE.AnimationClip.parse(c), { root: c.root });
 const fns = evalSrc(
-	['actors/ik.js', 'actors/drive.js', 'actors/moments.js', 'actors/perform.js'],
+	['core/strict.js', 'actors/ik.js', 'actors/drive.js', 'actors/moments.js', 'actors/perform.js'],
 	{
 		THREE,
 		sat,

@@ -10,6 +10,7 @@ so **everything must be a pure function of time**: no springs, no history, no `M
 | what a set may import | `index.js` (re-exports; add a line when you add a file) |
 | seeds, vectors, frame size / easing / canvas textures | `core/util.js` / `core/math.js` / `core/canvas.js` |
 | degrees, camera distance / reused temporaries / physics constants | `core/units.js` / `actors/scratch.js` / `physics/shared.js` |
+| strict tables, `check`, `bone`: wrong names throw / every shot checked before frame 1 | `core/strict.js` / `qa/validate.js` |
 | registered sets / built sets, ENV, BASE / label translation | `core/registry.js` / `core/state.js` / `core/lang.js` |
 | **which assets load** / how / textures and models by name | `assets/catalog.js` / `assets/load.js` / `assets/library.js` |
 | put a person in a set; show by beat; keep apart | `actors/actor.js` (`pose`, `show`, `separate`) |
@@ -37,6 +38,7 @@ so **everything must be a pure function of time**: no springs, no history, no `M
 
 - Search first, then read only the part you need. Keep a file to one topic, under about 300 lines.
 - Read `ENV*`, `BASE`, `MAT` while building a set, never at module load (they are set by `init`).
+- Nothing falls back silently: look names up through `strict`, `check`, `bone` or `clipOf`. A set whose shots use `beat` returns `beats: [...]`.
 - A new prop or HDRI goes in `assets/catalog.js`.
 - Install packages in the project that owns `node_modules`; a second copy of three.js breaks everything.
 

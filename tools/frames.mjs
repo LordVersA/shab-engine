@@ -136,7 +136,7 @@ fs.rmSync(serveUrl, { recursive: true, force: true });
 // a reference whose set is gone is a failure too (only when everything was rendered)
 const names = new Set(jobs.map(j => j.name)),
 	stale = only.length ? [] : fs.readdirSync(REFS).filter(f => f.endsWith('.jpg') && !names.has(f));
-for (const [t, k] of logs) console.log(`console error x${k}: ${t}`);
+for (const [t, k] of logs) bad.push(`console error x${k}: ${t}`);
 if (mode === 'save') {
 	if (!bad.length) {
 		for (const j of jobs) fs.copyFileSync(`${OUT}/${j.name}`, `${REFS}/${j.name}`);

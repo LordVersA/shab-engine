@@ -52,13 +52,30 @@ const SHOTS = [
 				? { move: { yaw: 8 }, push: 0.05 }
 				: {})
 	})),
-	{ set: 'place', cam: 'prop', beat: 'prop', secs: 4, look: 'kodak' }
+	{ set: 'place', cam: 'prop', beat: 'prop', secs: 4, look: 'kodak' },
+	// the reference frame is taken at 60% of a shot: one length per finger pose (fist, point, relaxed)
+	...[1.4, 2.6, 5.5].map(secs => ({ set: 'rigtest', cam: 'handcam', beat: 'solid1', secs, look: 'none' })),
+	// text: two caption lines, one line with a reveal, the hook, the danger colour, title card, then tag + overlay + lens blur
+	{ set: 'rigtest', cam: 'lineup', beat: 'lineup', secs: 3, text: 'Every caption sits on one glass panel that eases from line to line' },
+	{ set: 'rigtest', cam: 'lineup', beat: 'lineup', secs: 2, text: 'A reveal… later' },
+	{ set: 'rigtest', cam: 'lineup', beat: 'lineup', secs: 2, text: 'The hook is bigger', hook: true },
+	{ set: 'rigtest', cam: 'lineup', beat: 'lineup', secs: 2, text: 'متن فارسی از راست به چپ', horror: true },
+	{ set: 'rigtest', cam: 'lineup', beat: 'lineup', secs: 2, title: ['Title', 'badge'] },
+	{
+		set: 'rigtest',
+		cam: 'lineup',
+		beat: 'lineup',
+		secs: 2,
+		tag: ['Tag', 80, 260, 9],
+		overlay: 'bars',
+		myopia: { blur: 14, open: 0.7, rim: 1 }
+	}
 ];
 export const timeline = fps => {
 	let from = 0;
 	return SHOTS.map(sh => {
 		const dur = Math.round(sh.secs * fps),
-			o = { ...sh, from, dur, chunks: [] };
+			o = { ...sh, from, dur, chunks: sh.text ? [{ text: sh.text, from: 0, dur }] : [] };
 		from += dur;
 		return o;
 	});

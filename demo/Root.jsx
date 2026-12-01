@@ -5,4 +5,9 @@ import './air.js';
 import './moments.js';
 import './place.js';
 import * as lab from './lab.js';
+import { OVERLAYS } from '../src/video/overlays.js';
+
+OVERLAYS.bars = ({ p, color }) => (
+	<div style={{ position: 'absolute', left: 0, bottom: 0, height: 24, width: `${p * 100}%`, background: color }} />
+);
 export const Root = () => <>{comp('Lab', lab)}</>;

@@ -1,3 +1,4 @@
+import { strict } from '../core/strict.js';
 // ---- Poly Haven CC0 props (real-world metres, loaded by the engine from assets/models/ph/<id>/<id>.gltf) ----
 export const PH = [
 	'wooden_crate_01',
@@ -78,4 +79,4 @@ export const GLBX = ['pickup', 'bed_single', 'ewer'],
 		'misty_dawn',
 		'modern_buildings_night'
 	],
-	ENVX = {};
+	ENVX = strict('environment', {});

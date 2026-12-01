@@ -1,8 +1,16 @@
+import { unknown } from '../core/strict.js';
 import { AS } from '../assets/library.js';
 
 export const clipOf = (kind, name) => {
 	const c = AS[kind].animations.find(c => c.name.split('|').pop() === name);
-	if (!c) throw new Error(`${kind}: no clip ${name}`);
+	if (!c)
+		throw new Error(
+			`${kind}: ${unknown(
+				'clip',
+				name,
+				AS[kind].animations.map(c => c.name.split('|').pop())
+			)}`
+		);
 	return c;
 };
 // cast: every Quaternius character -> rig family (m / f bind pose), which picks the retargeted UAL clips (tools/bake/ual_bake.mjs).

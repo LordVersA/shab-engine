@@ -1,3 +1,4 @@
+import { bone } from '../core/strict.js';
 import * as THREE from 'three';
 import { D } from '../core/units.js';
 import { v3 } from '../core/util.js';
@@ -5,7 +6,7 @@ import { I, _f, _q, _q2, _v } from './scratch.js';
 
 // gaze(a, target, k): turn neck + head toward a world point [x,y,z] / Object3D / fn(t) -> [x,y,z]; on top of the clip, max ~75°
 export function gaze(a, target, k = 0.85) {
-	a.mixer.gaze = { a, target, k, neck: a.o.getObjectByName('Neck'), head: a.o.getObjectByName('Head') };
+	a.mixer.gaze = { a, target, k, neck: bone(a, 'Neck'), head: bone(a, 'Head') };
 	return a;
 }
 // blinks(a): the eyes close for 0.12 s every 2.5-5 s (eye material swapped to skin); seeded per actor

@@ -1,3 +1,4 @@
+import { strict } from '../core/strict.js';
 import * as THREE from 'three';
 import { BASE } from '../core/state.js';
 import { v3 } from '../core/util.js';
@@ -11,9 +12,15 @@ LM.onLoad = () => {
 	loading = false;
 	waiting.splice(0).forEach(f => f());
 };
-export const texReady = () => (loading ? new Promise(r => waiting.push(r)) : Promise.resolve()); // every texture asked for so far is loaded
+export const FAILED = []; // files that didn't load
+LM.onError = url => FAILED.push(url);
+// every texture asked for so far is loaded; throws if any is missing or damaged
+export const texReady = async () => {
+	if (loading) await new Promise(r => waiting.push(r));
+	if (FAILED.length) throw new Error(`${FAILED.length} file(s) missing or damaged:\n${[...new Set(FAILED)].join('\n')}`);
+};
 export const TL = new THREE.TextureLoader(LM),
-	AS = {},
+	AS = strict('model', {}),
 	PALMS = ['palm1', 'palm2', 'palm3'];
 export function ptex(id, rep) {
 	const ld = (m, srgb) => {

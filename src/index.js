@@ -19,6 +19,7 @@ export * from './core/lang.js';
 export * from './core/math.js';
 export * from './core/registry.js';
 export * from './core/state.js';
+export * from './core/strict.js';
 export * from './core/units.js';
 export * from './core/util.js';
 export * from './physics/physics.js';

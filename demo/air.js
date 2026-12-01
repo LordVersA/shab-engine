@@ -121,6 +121,7 @@ function setAir() {
 		scene: s,
 		anim,
 		marks: {},
+		beats: ['dust', 'rain', 'snow', 'mist', 'market', 'protest'],
 		cams: {
 			street: { t: [0, 1.2, 2], hh: 2.6, elev: 6, yaw: 0, lens: 35, dof: 0.2 },
 			market: { t: [0, 1.1, 28], hh: 3.2, elev: 12, yaw: 0, lens: 35, dof: 0.2 },

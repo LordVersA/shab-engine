@@ -113,7 +113,7 @@ export function sgLights(s, TAB, shadowR = 10) {
 		hemi.color.set(L.hemi[0]);
 		hemi.groundColor.set(L.hemi[1]);
 		hemi.intensity = L.hemi[2];
-		s.environment = ENVX[L.env] || ENV_NIGHT;
+		s.environment = L.env ? ENVX[L.env] : ENV_NIGHT;
 		s.environmentIntensity = L.envK;
 	};
 }

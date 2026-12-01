@@ -31,7 +31,7 @@ so **everything must be a pure function of time**: no springs, no history, no `M
 | Remotion layer: root, shot, captions, title, sound | `Video.jsx`, `video/*` |
 | video → composition / script timings → frames | `composition.jsx` / `timeline.js` |
 
-`tools/`: `bake/` (clips, collision volumes), `generate/` (AI props, AI motion, splats), `test/`, plus `render.sh`, `qa.sh`, `frames.mjs`.
+`tools/`: `bake/` (clips, collision volumes, light trees), `generate/` (AI props, AI motion, splats), `test/`, plus `render.sh`, `qa.sh`, `frames.mjs`.
 `demo/` is the Lab, the test composition. `refs/` are its reference frames. `assets/` is not in git.
 
 ## Rules

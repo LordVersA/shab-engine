@@ -68,6 +68,7 @@ export const makeDraw = (renderer, { composer, renderPass, gtao, bokeh, tiltH, t
 		const sc = set.scene,
 			own = [];
 		sc.traverse(o => {
+			if (o.isLight && o.shadow) o.shadow.autoUpdate = o.intensity > 0; // a lamp that is off draws no shadow map
 			if (o.castShadow && o.shadow && !o.shadow.bias && !o.shadow.normalBias) o.shadow.bias = -0.0005;
 		}); /* a light with no bias stripes the surfaces it lights */
 		sc.traverse(o => {

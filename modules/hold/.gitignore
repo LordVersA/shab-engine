@@ -1,0 +1,5 @@
+node_modules/
+.DS_Store
+out/
+# read-only clones; tools/reference.sh fetches them at the pinned commits
+reference/

@@ -3,6 +3,7 @@ import { poseAll } from '../actors/pose_all.js';
 import { SETS } from '../core/state.js';
 import { v3 } from '../core/util.js';
 import { aim, view } from '../render/camera.js';
+import { gripCheck } from './grip.js';
 import { peopleCheck } from './people.js';
 import { propCheck, viewCheck } from './props.js';
 import { boxOf, nameOf, px, shown } from './space.js';
@@ -66,7 +67,7 @@ export function scan(sh, fps, from, check = false) {
 			if (m.matrixWorld.elements.some((x, i) => Math.abs(x - start[k].elements[i]) > 0.01)) moving.add(m);
 		});
 	}
-	const qa = check ? inspect({ N, pose, mix, roots, meshes, moving, BP, turn, cams }) : [];
+	const qa = check ? inspect({ N, fps, pose, mix, roots, meshes, moving, BP, turn, cams }) : [];
 	set.lastT = null;
 	// motion blur: largest on-screen motion between frames (bones + every prop/building point, so camera moves count too)
 	const tracks = [...BP.flat(), ...MP],
@@ -105,13 +106,14 @@ export function scan(sh, fps, from, check = false) {
 }
 
 // second pass, now that it is known what moves
-function inspect({ N, pose, mix, roots, meshes, moving, BP, turn, cams }) {
+function inspect({ N, fps, pose, mix, roots, meshes, moving, BP, turn, cams }) {
 	const people = peopleCheck(
 			roots,
 			mix.map(m => m.kind),
 			N
 		),
-		qa = [];
+		qa = [],
+		grips = gripCheck(mix);
 	let view1 = null;
 	for (let f = 0; f < N; f += 3) {
 		const { cam, dist } = pose(f),
@@ -122,6 +124,7 @@ function inspect({ N, pose, mix, roots, meshes, moving, BP, turn, cams }) {
 				m.userData.qaName = nameOf(m);
 			}
 		people.A.forEach(a => (a.on = shown(a.r)));
+		grips.sample({ f, lt: f / fps, cam });
 		people.sample({ f, cam, meshes: vis, moving });
 		if (f % 15 === 0) view1 ||= viewCheck({ f, cam, dist, meshes: vis });
 		if (f === 0) {
@@ -130,6 +133,15 @@ function inspect({ N, pose, mix, roots, meshes, moving, BP, turn, cams }) {
 			qa.push(...propCheck({ meshes: vis, still: vis.filter(m => !moving.has(m)), cam, bones: pts }));
 		}
 	}
+	qa.push(...grips.finish());
+	if (grips.all.some(c => c.first))
+		console.log(
+			'GRIP ' +
+				grips.all
+					.map(c => c.first && `${c.C.name} ${c.s} gap ${(c.gap * 1000).toFixed(1)} slip ${(c.slip * 1000).toFixed(2)} mm`)
+					.filter(Boolean)
+					.join(' | ')
+		);
 	qa.push(...people.finish({ BP, turn, cams, moving }));
 	if (view1) qa.push(view1);
 	return qa.sort((a, b) => a.f - b.f);

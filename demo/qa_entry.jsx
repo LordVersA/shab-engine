@@ -2,6 +2,7 @@
 import { useEffect } from 'react';
 import { Composition, continueRender, delayRender, getInputProps, registerRoot, staticFile } from 'remotion';
 import './air.js';
+import './carry.js';
 import './moments.js';
 import './place.js';
 import './rigtest.js';

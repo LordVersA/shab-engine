@@ -1,7 +1,7 @@
 // What the checker (src/qa) must and must not report: one tiny set per case. Run: npm run test:qa. Not part of the Lab.
 // CASES: name -> [what must be reported (or null = nothing at all), builder(s, S), camera / shot changes]
 import * as THREE from 'three';
-import { DAY, G, M, STORY_SETS, footIK, handle, handshake, physics, pose, std, walkPath } from '../src/index.js';
+import { DAY, G, M, STORY_SETS, carry, footIK, handle, handshake, ph, physics, pose, std, walkPath } from '../src/index.js';
 
 const B = (s, size, p, col = '#8a7a6a') => M(new THREE.BoxGeometry(...size), std({ color: col, roughness: 0.8 }), p, s);
 const man = (s, clip = 'Idle_Loop', p = [0, 0, 0], ry = 0.4, o) => pose(s, 'farmer', clip, p, ry, o);
@@ -125,7 +125,41 @@ export const CASES = {
 			B(s, [0.02, 1.5, 0.02], [0, 0.75, 0]);
 		}
 	],
+	hand_short: [
+		/does not touch/,
+		s =>
+			carry(pose(s, 'woman', 'Idle_Loop', [0, 0, 0], 0), ph(s, 'plastic_bottle_gallon', [0, 0, 0], 90, 0.8), 'bottle', {
+				at: [-0.2, 0, 1.3]
+			})
+	],
+	hand_slides: [
+		/slides/,
+		s =>
+			carry(pose(s, 'woman', 'Idle_Loop', [0, 0, 0], 0), ph(s, 'plastic_bottle_gallon', [-0.2, 0.86, 1.3], 90, 0.8), 'bottle', {
+				grab: 0.2,
+				reach: 0.2,
+				at: [-0.1, -0.3, 0.32]
+			})
+	],
 	// innocent
+	ok_carry: [
+		null,
+		s => {
+			table(s);
+			carry(pose(s, 'woman', 'Idle_Loop', [0, 0, -0.62], 0), ph(s, 'plastic_bottle_gallon', [-0.18, 0.8, -0.2], 90, 0.8), 'bottle', {
+				grab: 0.8,
+				at: [-0.1, -0.3, 0.32]
+			});
+		}
+	],
+	ok_carry_walk: [
+		null,
+		s => {
+			const a = man(s, 'Walk');
+			walkPath(a, [[-1.2, 0, 0], [0, 0, 0.3], [1.4, 0, 0]], { v: 1.1 }); // prettier-ignore
+			carry(a, ph(s, 'wooden_bucket_01', [0, 0, 0], 0, 0.8), 'bucket', { clear: 0.12 });
+		}
+	],
 	ok_stand: [null, s => man(s)],
 	ok_sit_dangling: [
 		null,

@@ -1,0 +1,17 @@
+{
+	"name": "@shab/hold",
+	"private": true,
+	"type": "module",
+	"license": "MIT",
+	"exports": "./src/index.js",
+	"scripts": {
+		"test": "node --test test/*.test.mjs",
+		"measure": "node tools/measure.mjs"
+	},
+	"peerDependencies": {
+		"three": "0.187.0"
+	},
+	"shab": {
+		"uses": []
+	}
+}

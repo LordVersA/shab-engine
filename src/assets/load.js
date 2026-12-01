@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { CAST, matte } from '../actors/cast.js';
 import { SDF } from '../actors/guard.js';
+import { HOLDS } from '../actors/carry.js';
 import { BASE, setEnv } from '../core/state.js';
 import { makeMats } from '../scene/materials.js';
 import { ENVX, GLBX, HDRX, PH } from './catalog.js';
@@ -46,6 +47,10 @@ export async function loadAssets(renderer) {
 	await Promise.all(GLBX.map(async k => (AS[k] = await gl.loadAsync(`${BASE}models/${k}.glb`)))); // extra CC0 models (src/assets/catalog.js)
 	SDF.idx = await (await get('models/gen/sdf.json')).json();
 	SDF.bin = new Int8Array(await (await get('models/gen/sdf.bin')).arrayBuffer());
+	// baked holds (modules/hold/tools/bake.mjs). A project that never calls carry() has none; carry() says so when one is missing
+	const holds = await fetch(BASE + 'models/gen/holds.json');
+	if (holds.ok) Object.assign(HOLDS, await holds.json());
+	else if (holds.status !== 404) throw new Error(`models/gen/holds.json: ${holds.status} ${holds.statusText}`);
 	const UAL = Object.fromEntries(
 		await Promise.all(
 			['m', 'f'].map(async k => [

@@ -15,7 +15,11 @@ const serveUrl = await bundle({ entryPoint: 'demo/qa_entry.jsx', publicDir: 'pub
 	b = await openBrowser('chrome', opt),
 	got = [];
 const onBrowserLog = l =>
-	l.text.startsWith('CASE ') ? got.push(JSON.parse(l.text.slice(5))) : l.type === 'error' && console.log(l.text.slice(0, 300));
+	l.text.startsWith('GRIP ')
+		? lab && console.log(l.text)
+		: l.text.startsWith('CASE ')
+			? got.push(JSON.parse(l.text.slice(5)))
+			: l.type === 'error' && console.log(l.text.slice(0, 300));
 const composition = await selectComposition({ serveUrl, id: 'QA', inputProps, puppeteerInstance: b, ...opt });
 await renderStill({ composition, serveUrl, inputProps, puppeteerInstance: b, ...opt, output: 'out/qa_test.png', onBrowserLog });
 await b.close({ silent: true });

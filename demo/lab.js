@@ -69,7 +69,14 @@ const SHOTS = [
 		tag: ['Tag', 80, 260, 9],
 		overlay: 'bars',
 		myopia: { blur: 14, open: 0.7, rim: 1 }
-	}
+	},
+	{ set: 'carry', cam: 'lantern', secs: 2 },
+	{ set: 'carry', cam: 'bucket', secs: 3 },
+	{ set: 'carry', cam: 'bottle', secs: 5 },
+	{ set: 'carry', cam: 'bottleClose', secs: 5 },
+	{ set: 'carry', cam: 'crate', secs: 5 },
+	{ set: 'carry', cam: 'hammer', secs: 2 },
+	{ set: 'carry', cam: 'hammer2', secs: 2 }
 ];
 export const timeline = fps => {
 	let from = 0;

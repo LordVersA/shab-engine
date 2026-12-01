@@ -1,5 +1,6 @@
 // Everything a set can use. Sets import from here only.
 export * from './actors/actor.js';
+export * from './actors/carry.js';
 export * from './actors/cast.js';
 export * from './actors/drive.js';
 export * from './actors/gaze.js';

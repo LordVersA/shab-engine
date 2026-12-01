@@ -27,7 +27,7 @@ so **everything must be a pure function of time**: no springs, no history, no `M
 | lights / ground / props / plants / buildings / people of primitives / iso | `scene/{light,ground,props,nature,buildings,figurines,figures,iso}.js` |
 | shared set pieces (day light, cards, mountains, labels) | `scene/kit.js` |
 | weather, haze / crowds / particles / Gaussian splats | `world/{weather,crowd,particles,splat}.js` |
-| footsteps, motion blur count, QA flags | `qa/scan.js` |
+| footsteps, motion blur count / QA checks: people / props and camera / ray casts | `qa/scan.js` / `qa/people.js` / `qa/props.js` / `qa/{space,bvh}.js` |
 | Remotion layer: root, shot, captions, title, sound | `Video.jsx`, `video/*` |
 | video → composition / script timings → frames | `composition.jsx` / `timeline.js` |
 
@@ -47,6 +47,7 @@ so **everything must be a pure function of time**: no springs, no history, no `M
 ```sh
 npm run format    # Prettier; run it once at the end, not after every edit
 npm test          # floor contact, clip chaining, hands
+npm run test:qa   # the checker finds every planted mistake and nothing else (demo/qa_cases.js); add a case with every new check
 npm run frames    # the Lab must look the same; sheets of what changed are in out/frames/diff
 ```
 

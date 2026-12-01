@@ -31,7 +31,7 @@ export function Shot({ sh, globalFrom, idx }) {
 		{ fps } = useVideoConfig();
 	const scan = useMemo(() => {
 		if (!E) return null;
-		const r = E.scan(sh, fps, globalFrom);
+		const r = E.scan(sh, fps, globalFrom, QA);
 		if (QA)
 			console.log(
 				'QA ' + JSON.stringify({ i: idx, from: globalFrom, dur: sh.dur, set: sh.set, cam: sh.cam, beat: sh.beat, mb: r.mb, qa: r.qa })

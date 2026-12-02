@@ -28,6 +28,7 @@ so **everything must be a pure function of time**: no springs, no history, no `M
 | camera moves / lens mm / DOF / grade / film looks / light shafts | `render/{camera,lens,dof,grade,looks,shafts}.js` |
 | materials / merged meshes / geometry / generated textures | `scene/{materials,batch,mesh,shapes,textures}.js` |
 | lights / ground / props / plants / buildings / people of primitives / iso | `scene/{light,ground,props,nature,buildings,figurines,figures,iso}.js` |
+| **one object out of a multi-object model** (`phPart`) / **a prop on the measured top of another** (`onTop`) | `scene/props.js` |
 | shared set pieces (day light, cards, mountains, labels) | `scene/kit.js` |
 | weather, haze / crowds / particles / Gaussian splats | `world/{weather,crowd,particles,splat}.js` |
 | footsteps, motion blur count / QA checks: people / props and camera / ray casts | `qa/scan.js` / `qa/people.js` / `qa/props.js` / `qa/{space,bvh}.js` |

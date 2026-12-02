@@ -70,7 +70,7 @@ export const PH = [
 	'portable_cassette_player'
 ];
 // extra GLBs (assets/models/<k>.glb) and HDR environments (assets/hdr/<k>.hdr -> ENVX[k]), loaded by the engine at init
-export const GLBX = ['pickup', 'bed_single', 'ewer'],
+export const GLBX = ['pickup', 'bed_single', 'ewer', 'stone_manor_house'],
 	HDRX = [
 		'graveyard_pathways',
 		'hospital_room',

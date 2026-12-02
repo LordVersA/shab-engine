@@ -6,6 +6,7 @@ import './carry.js';
 import './contact.js';
 import './moments.js';
 import './place.js';
+import './kitchen.js';
 import * as lab from './lab.js';
 import { OVERLAYS } from '../src/video/overlays.js';
 

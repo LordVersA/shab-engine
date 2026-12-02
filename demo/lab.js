@@ -79,7 +79,10 @@ const SHOTS = [
 	{ set: 'carry', cam: 'crate', secs: 5 },
 	{ set: 'carry', cam: 'hammer', secs: 2 },
 	{ set: 'carry', cam: 'hammer2', secs: 2 },
-	...Object.entries(CONTACT).map(([cam, [, secs]]) => ({ set: 'contact_' + cam, cam, secs }))
+	...Object.entries(CONTACT).map(([cam, [, secs]]) => ({ set: 'contact_' + cam, cam, secs })),
+	{ set: 'kitchen', cam: 'kitchen', beat: 'kitchen', secs: 3, look: 'none' },
+	{ set: 'kitchen', cam: 'tools', beat: 'tools', secs: 2, look: 'none' },
+	{ set: 'kitchen', cam: 'house', beat: 'house', secs: 2, look: 'none' }
 ];
 export const timeline = fps => {
 	let from = 0;

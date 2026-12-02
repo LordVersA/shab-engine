@@ -24,3 +24,4 @@ Real places (Gaussian splats, assets/splats)
 aachen: 'aachen' from huggingface.co/datasets/mini99/Gaussian-Splat, CC BY 4.0 (as stated by the uploader; original author not verified). Cropped, levelled, repacked by tools/generate/splat_prep.py.
 models/ewer.glb: made with TRELLIS.2 from 'Ewer', Metropolitan Museum of Art 91.1.183, CC0, https://commons.wikimedia.org/wiki/File:Ewer_MET_LC-91_1_183.jpg
 fonts (public/fonts): Vazirmatn, SIL Open Font License 1.1, https://github.com/rastikerdar/vazirmatn
+models/stone_manor_house.glb: made with TRELLIS.2 from Staatsdomäne Mittelhof bei Gensungen, Armin Schönewolf, public domain, https://commons.wikimedia.org/wiki/File:Staatsdom%C3%A4ne_Mittelhof_bei_Gensungen.JPG

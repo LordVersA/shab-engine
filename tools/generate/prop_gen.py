@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Photo -> prop: cutout (macOS Vision) -> TRELLIS.2 (MLX, ~20 min, ~32 GB peak: close other apps) -> metres, cleaned PBR -> models/<name>.glb + GLBX + CREDITS.
-python3 tools/generate/prop_gen.py <photo> <name> --height 0.45 --source "<title, author, licence, url>" [--metal] [--faces 40000] [--tex 2048] [--seed 42] [--yaw 0] [--force]
+python3 tools/generate/prop_gen.py <photo> <name> --height 0.45 --source "<title, author, licence, url>" [--metal] [--faces 40000] [--tex 2048] [--seed 42] [--yaw 0] [--fast] [--force]
+--fast: for small things seen small (a knife in a hand): the 512 pipeline (no high-detail pass), 1024 px textures, 15000 faces
 The raw result is kept in ~/trellis-mlx/out/<name>.glb and reused; delete it to generate again."""
 import argparse, io, json, math, pathlib, re, shutil, struct, subprocess, sys, time
 T = pathlib.Path.home() / 'trellis-mlx'; PY = T / '.venv/bin/python'
@@ -13,8 +14,9 @@ for k in ('image', 'name'): ap.add_argument(k)
 ap.add_argument('--height', type=float, required=True); ap.add_argument('--source', required=True)
 ap.add_argument('--metal', action='store_true', help='the object really is metal: keep the metalness map'); ap.add_argument('--force', action='store_true')
 for k, v in dict(faces=40000, tex=2048, seed=42).items(): ap.add_argument(f'--{k}', type=int, default=v)
-ap.add_argument('--yaw', type=float, default=0)
+ap.add_argument('--yaw', type=float, default=0); ap.add_argument('--fast', action='store_true'); ap.add_argument('--tokens', type=int, help='decoder token limit (runner default 1000000); detailed things like buildings need more')
 o = ap.parse_args()
+if o.fast: o.tex, o.faces = min(o.tex, 1024), min(o.faces, 15000)
 if not re.fullmatch(r'[a-z][a-z0-9_]*', o.name): raise SystemExit('name: a-z 0-9 _ only')
 out = ROOT / f'assets/models/{o.name}.glb'; raw = T / f'out/{o.name}.glb'
 if out.exists() and not o.force: raise SystemExit(f'{out} exists (use --force)')
@@ -26,14 +28,30 @@ if not raw.exists():
     # the runner never caps MLX's cache of freed buffers (29 GB, killed by macOS on 2026-11-30): cap it, and stop before swap fills the disk
     run = 'import sys, mlx.core as mx; mx.set_cache_limit(1 << 30); from mlx_spatial.trellis2 import main; r = main(sys.argv[1:]); print("MLX peak GB", mx.get_peak_memory() / 1e9); sys.exit(r)'
     if shutil.disk_usage(T).free < 6e9: raise SystemExit('less than 6 GB of free disk: free some first (swap needs it)')
-    p = subprocess.Popen([PY, '-I', '-c', run, 'generate-textured', W, cut, '--dino-root', W / 'dinov3', '--output', raw, '--pipeline-type', '1024_cascade',
-                          '--seed', str(o.seed), '--texture-size', str(o.tex), '--glb-target-faces', str(o.faces)])
+    t0 = time.time(); p = subprocess.Popen([PY, '-I', '-c', run, 'generate-textured', W, cut, '--dino-root', W / 'dinov3', '--output', raw, '--pipeline-type', '512' if o.fast else '1024_cascade',
+                          '--seed', str(o.seed), '--texture-size', str(o.tex), '--glb-target-faces', str(o.faces)] + (['--decoder-token-limit', str(o.tokens)] if o.tokens else []))
     while p.poll() is None:
         time.sleep(2)
         if shutil.disk_usage(T).free < 4e9: p.kill(); raise SystemExit('stopped: free disk fell under 4 GB (memory full, swapping). Close other apps and run again')
     if p.returncode or not raw.exists(): raise SystemExit(f'generation failed ({p.returncode})')
+    print(f'generated in {(time.time() - t0) / 60:.1f} min')
 b = raw.read_bytes(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); data = b[28 + n:]
 views = [data[v.get('byteOffset', 0):][:v['byteLength']] for v in j['bufferViews']]
+# drop loose islands (under 1% of the triangles): shards the generator leaves floating around the object
+for m in j['meshes']:
+    for p in m['primitives']:
+        A = j['accessors'][p['indices']]; dt = {5125: np.uint32, 5123: np.uint16}[A['componentType']]
+        I = np.frombuffer(views[A['bufferView']], dt, A['count'], A.get('byteOffset', 0)).reshape(-1, 3).astype(np.int64)
+        a = j['accessors'][p['attributes']['POSITION']]; V = np.frombuffer(views[a['bufferView']], np.float32, a['count'] * 3, a.get('byteOffset', 0)).reshape(-1, 3)
+        _, w = np.unique(np.round(V, 5), axis=0, return_inverse=True); T = w.ravel()[I]; par = np.arange(T.max() + 1)
+        def root(x):
+            while par[x] != x: par[x] = par[par[x]]; x = par[x]
+            return x
+        for x, y, z in T: rx = root(x); par[root(y)] = rx; par[root(z)] = rx
+        r = np.array([root(x) for x in T[:, 0]]); u, inv, cnt = np.unique(r, return_inverse=True, return_counts=True); keep = cnt[inv] >= 0.01 * len(T)
+        if keep.all(): continue
+        print(f'dropped {(~keep).sum()} triangles in {(cnt < 0.01 * len(T)).sum()} loose pieces')
+        views[A['bufferView']] = I[keep].astype(dt).tobytes(); A.update(count=int(keep.sum() * 3), byteOffset=0); A.pop('min', None); A.pop('max', None)
 # metres: standing on y = 0, centred, `height` tall (bounds after the yaw)
 c, s = math.cos(math.radians(o.yaw)), math.sin(math.radians(o.yaw)); P = []
 for m in j['meshes']:

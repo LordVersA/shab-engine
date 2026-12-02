@@ -49,6 +49,7 @@ export * from './scene/materials.js';
 export * from './scene/mesh.js';
 export * from './scene/nature.js';
 export * from './scene/props.js';
+export * from './scene/kitchen.js';
 export * from './scene/shapes.js';
 export * from './scene/textures.js';
 export * from './world/crowd.js';

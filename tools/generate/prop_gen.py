@@ -43,14 +43,24 @@ for m in j['meshes']:
         A = j['accessors'][p['indices']]; dt = {5125: np.uint32, 5123: np.uint16}[A['componentType']]
         I = np.frombuffer(views[A['bufferView']], dt, A['count'], A.get('byteOffset', 0)).reshape(-1, 3).astype(np.int64)
         a = j['accessors'][p['attributes']['POSITION']]; V = np.frombuffer(views[a['bufferView']], np.float32, a['count'] * 3, a.get('byteOffset', 0)).reshape(-1, 3)
-        _, w = np.unique(np.round(V, 5), axis=0, return_inverse=True); T = w.ravel()[I]; par = np.arange(T.max() + 1)
+        _, w = np.unique(np.round(V, 5), axis=0, return_inverse=True); T = w.ravel()[I]; n0 = len(I)
+        # flaps: triangles wound against their own normals (they render as black shards), then pairs folded back on each other
+        if 'NORMAL' in p['attributes']:
+            a = j['accessors'][p['attributes']['NORMAL']]; N = np.frombuffer(views[a['bufferView']], np.float32, a['count'] * 3, a.get('byteOffset', 0)).reshape(-1, 3)
+            fn = np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]]); flip = (fn * N[I].mean(1)).sum(1) < 0; I[flip] = I[flip][:, [0, 2, 1]]; T[flip] = T[flip][:, [0, 2, 1]]
+            fn = np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]]); fn /= np.maximum(np.linalg.norm(fn, axis=1), 1e-12)[:, None]
+            e = np.concatenate([np.sort(T[:, k], 1) for k in ([0, 1], [1, 2], [2, 0])]); t = np.tile(np.arange(len(T)), 3)
+            key = e[:, 0] * (T.max() + 1) + e[:, 1]; s = np.argsort(key); key, t = key[s], t[s]; same = key[1:] == key[:-1]; x, y = t[:-1][same], t[1:][same]
+            fold = (fn[x] * fn[y]).sum(1) < -0.5; bad = np.zeros(len(T), bool); bad[x[fold]] = bad[y[fold]] = True
+            print(f'turned {flip.sum()} inside-out triangles, dropped {bad.sum()} folded'); I, T = I[~bad], T[~bad]
+        par = np.arange(T.max() + 1)
         def root(x):
             while par[x] != x: par[x] = par[par[x]]; x = par[x]
             return x
         for x, y, z in T: rx = root(x); par[root(y)] = rx; par[root(z)] = rx
         r = np.array([root(x) for x in T[:, 0]]); u, inv, cnt = np.unique(r, return_inverse=True, return_counts=True); keep = cnt[inv] >= 0.01 * len(T)
-        if keep.all(): continue
-        print(f'dropped {(~keep).sum()} triangles in {(cnt < 0.01 * len(T)).sum()} loose pieces')
+        if not keep.all(): print(f'dropped {(~keep).sum()} triangles in {(cnt < 0.01 * len(T)).sum()} loose pieces')
+        if keep.all() and len(I) == n0 and not ('NORMAL' in p['attributes'] and flip.any()): continue
         views[A['bufferView']] = I[keep].astype(dt).tobytes(); A.update(count=int(keep.sum() * 3), byteOffset=0); A.pop('min', None); A.pop('max', None)
 # metres: standing on y = 0, centred, `height` tall (bounds after the yaw)
 c, s = math.cos(math.radians(o.yaw)), math.sin(math.radians(o.yaw)); P = []

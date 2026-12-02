@@ -13,8 +13,8 @@ function setKitchen() {
 	shadowize(sun, 4, 2048);
 	M(new THREE.PlaneGeometry(8, 8).rotateX(-Math.PI / 2), std({ color: '#a8a296' }), [0, 0, 0], s, { cast: false });
 	M(new THREE.PlaneGeometry(8, 3), std({ color: '#d8d2c4' }), [0, 1.5, -0.6], s, { cast: false });
-	const F = freezer(s, [0.2, 0, -0.29], 0),
-		table = ph(s, 'painted_wooden_table', [-1.1, 0, 0.3], 0),
+	const table = ph(s, 'painted_wooden_table', [-1.1, 0, 0.3], 0),
+		F = freezer(s, [new THREE.Box3().setFromObject(table).max.x + 0.35 + 0.3, 0, -0.29], 0), // measured: 35 cm clear of the table
 		c = cleaver(),
 		f = fork(),
 		house = ph(s, 'stone_manor_house', [0, 0, -60], 0); // made with prop_gen from a photo
@@ -38,7 +38,7 @@ function setKitchen() {
 		ground: 'concrete',
 		beats: ['kitchen', 'tools', 'house'],
 		cams: {
-			kitchen: { t: [-0.3, 0.9, 0], hh: 2.1, elev: 8, yaw: 25, lens: 35, dof: 0.6 },
+			kitchen: { t: [0.1, 0.9, 0], hh: 2.1, elev: 8, yaw: 25, lens: 35, dof: 0.6 },
 			house: { t: [0, 7, -60], hh: 20, elev: 4, yaw: 25, lens: 35, dof: 0.3 },
 			tools: { t: [-1.05, 0.78, 0.35], hh: 0.42, elev: 55, yaw: 0, lens: 60, dof: 0.8 }
 		},

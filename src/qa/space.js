@@ -1,7 +1,8 @@
 // What the checks (people.js, props.js) ask about space. Everything works on the pose the set has right now.
 import * as THREE from 'three';
 import { H, W, v3 } from '../core/util.js';
-import { rayFirst } from './bvh.js';
+import { hitNormal, rayFirst } from './bvh.js';
+export { hitNormal };
 
 const DIRS = [v3(0.31, 0.9, 0.22), v3(-0.83, 0.21, 0.52), v3(0.42, -0.3, -0.86)].map(d => d.normalize()),
 	DOWN = v3(0, -1, 0);

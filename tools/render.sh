@@ -5,6 +5,13 @@
 # picture went black after ~1800 frames. Audio renders once, whole, so the chunk joins can't click.
 set -e
 id=$1 out=$2 tmp=${2:r}.parts chunk=${CHUNK:-1200}
+# QA gate: a final render needs out/qa/<id>/report.txt (tools/qa.sh) newer than every source file of the project. FORCE=1 skips it (test renders)
+qa=out/qa/$id/report.txt
+if [[ -z $FORCE ]]; then
+  [[ -f $qa ]] || { echo "no QA for $id: run tools/qa.sh $id first (FORCE=1 to skip)"; exit 1; }
+  newer=$(find -L . \( -name node_modules -o -name out -o -name assets -o -name public -o -name .git \) -prune -o -type f \( -name '*.js' -o -name '*.jsx' -o -name '*.mjs' -o -name '*.json' \) -newer $qa -print 2>/dev/null | head -3)
+  [[ -z $newer ]] || { printf 'QA for %s is older than:\n%s\nre-run tools/qa.sh %s (FORCE=1 to skip)\n' $id "$newer" $id; exit 1; }
+fi
 n=$(npx remotion compositions 2>/dev/null | awk -v id=$id '$1 == id { print $4 }')
 [[ -n $n ]] || { echo "no composition $id"; exit 1; }
 rm -rf $tmp; mkdir -p $tmp

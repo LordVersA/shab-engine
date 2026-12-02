@@ -139,9 +139,29 @@ export function rayFirst(from, dir, far, meshes, both) {
 			cast(m.geometry, best, side * flip);
 			if (hit.tri >= 0) {
 				best = hit.t;
-				r = { object: m, back: hit.back !== flip < 0 };
+				r = { object: m, back: hit.back !== flip < 0, tri: hit.tri, inst: i };
 			}
 		}
 	}
 	return r && { ...r, distance: best, point: from.clone().addScaledVector(dir, best) };
+}
+// the world normal of a hit's triangle (rayFirst result)
+const na = new THREE.Vector3(),
+	nb = new THREE.Vector3(),
+	nc = new THREE.Vector3(),
+	nm = new THREE.Matrix3();
+export function hitNormal(h) {
+	const g = h.object.geometry,
+		P = g.attributes.position,
+		I = g.index,
+		v = k => (I ? I.getX(h.tri * 3 + k) : h.tri * 3 + k);
+	na.fromBufferAttribute(P, v(0));
+	nb.fromBufferAttribute(P, v(1));
+	nc.fromBufferAttribute(P, v(2));
+	const n = nc.sub(nb).cross(na.sub(nb)).normalize();
+	if (h.object.isInstancedMesh) {
+		h.object.getMatrixAt(h.inst, im);
+		im.premultiply(h.object.matrixWorld);
+	} else im.copy(h.object.matrixWorld);
+	return n.applyMatrix3(nm.getNormalMatrix(im)).normalize().clone();
 }

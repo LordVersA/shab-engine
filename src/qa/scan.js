@@ -6,7 +6,7 @@ import { aim, view } from '../render/camera.js';
 import { contactCheck } from './contact.js';
 import { gripCheck } from './grip.js';
 import { peopleCheck } from './people.js';
-import { propCheck, viewCheck } from './props.js';
+import { flushCheck, propCheck, viewCheck } from './props.js';
 import { boxOf, meshMotion, nameOf, px, shown, under } from './space.js';
 
 // One pass over a shot without rendering (pose every frame + aim the camera). Returns
@@ -132,7 +132,8 @@ function inspect({ N, fps, pose, mix, roots, meshes, moving, BP, turn, cams }) {
 		qa = [],
 		grips = gripCheck(mix),
 		touch = contactCheck(mix),
-		seenMeshes = new Set();
+		seenMeshes = new Set(),
+		flush = new Set();
 	let view1 = null;
 	for (let f = 0; f < N; f += 3) {
 		const { cam, dist } = pose(f),
@@ -148,6 +149,7 @@ function inspect({ N, fps, pose, mix, roots, meshes, moving, BP, turn, cams }) {
 		touch.sample({ f, lt: f / fps, cam });
 		people.sample({ f, cam, meshes: vis, moving });
 		if (f % 15 === 0) view1 ||= viewCheck({ f, cam, dist, meshes: vis });
+		if (f % 15 === 0) qa.push(...flushCheck({ f, cam, meshes: vis, seen: flush }));
 		if (f === 0) {
 			const pts = [];
 			roots.forEach(r => shown(r) && r.traverse(o => o.isBone && pts.push(o.getWorldPosition(v3(0, 0, 0)))));

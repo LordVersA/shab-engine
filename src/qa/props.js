@@ -1,7 +1,7 @@
 // Checks on what doesn't move: props that float or sink into furniture, and the camera's own view.
 import * as THREE from 'three';
 import { v3 } from '../core/util.js';
-import { depth, first, screen, seen, under } from './space.js';
+import { depth, first, hitNormal, screen, seen, under } from './space.js';
 
 const size = m => m.userData.qaBox.getSize(v3(0, 0, 0)),
 	mid = m => m.userData.qaBox.getCenter(v3(0, 0, 0)),
@@ -89,6 +89,37 @@ export function propCheck({ meshes, still, cam, bones }) {
 				...(screen(top, cam) || xy)
 			});
 	});
+	return qa;
+}
+// two surfaces in one plane where the camera sees them (a flat sheet laid exactly on a desk, an inner box flush with the outer one):
+// the depth test can't tell them apart and the picture flickers between them. seen: pairs already reported in this shot
+export function flushCheck({ f, cam, meshes, seen }) {
+	const qa = [],
+		p = cam.position;
+	for (let x = -6; x <= 6; x++)
+		for (let y = -10; y <= 10; y++) {
+			const d = v3(x / 6.5, y / 10.5, 0.5)
+					.unproject(cam)
+					.sub(p)
+					.normalize(),
+				h = first(p.clone().addScaledVector(d, cam.near), d, 60, meshes);
+			if (!h || h.back) continue;
+			const o = first(
+				h.point.clone().addScaledVector(d, -0.0005),
+				d,
+				0.001,
+				meshes.filter(m => m !== h.object)
+			);
+			if (!o || o.back || Math.abs(hitNormal(h).dot(hitNormal(o))) < 0.98) continue;
+			const key = [h.object.uuid, o.object.uuid].sort().join();
+			if (seen.has(key)) continue;
+			seen.add(key);
+			qa.push({
+				f,
+				what: `${h.object.userData.qaName} and ${o.object.userData.qaName} lie in one plane: flicker`,
+				...screen(h.point, cam)
+			});
+		}
 	return qa;
 }
 // the camera inside something, or most of the picture covered by one thing much closer than the subject

@@ -128,11 +128,21 @@ export function peopleCheck(roots, kinds, N) {
 				for (const j of live) {
 					const a = A[i],
 						b = A[j];
-					if (i === j || a.c.distanceTo(b.c) > 1.6) continue;
+					if (a.c.distanceTo(b.c) > 1.6) continue;
 					const [h, c, hd] = ['Hips', 'Chest', 'Head'].map(n => at(b.r.getObjectByName(n))),
 						ca = at(a.r.getObjectByName('Chest'));
 					if (i < j && Math.hypot(ca.x - c.x, ca.z - c.z) < 0.22 && Math.abs(ca.y - c.y) < 0.5 && screen(ca, cam) && seen(ca, cam, meshes))
 						hit(pairs, `${i} ${j}`, f, 1, screen(ca, cam), { what: `${a.kind} and ${b.kind}: two people inside each other` });
+					if (i === j) {
+						// a hand inside its own trunk (the trunk's core, so hands on the belly or crossed arms don't count)
+						for (const { p, part } of a.pts) {
+							if (!/forearm/.test(part)) continue;
+							const d = 0.06 - segD(p, h, c),
+								xy = d > 0 && screen(p, cam);
+							if (xy && seen(p, cam, meshes)) hit(pairs, `${i} ${part} self`, f, d, xy, { what: `${a.kind}: ${part} inside the own body` });
+						}
+						continue;
+					}
 					for (const { p, part } of a.pts) {
 						if (part === 'body' || part === 'head') continue;
 						const d = Math.max(0.11 - segD(p, h, c), 0.07 - p.distanceTo(hd)),

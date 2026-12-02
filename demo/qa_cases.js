@@ -18,9 +18,11 @@ import {
 	ph,
 	physics,
 	pose,
+	reach,
 	sit,
 	std,
-	walkPath
+	walkPath,
+	wp
 } from '../src/index.js';
 
 const B = (s, size, p, col = '#8a7a6a') => M(new THREE.BoxGeometry(...size), std({ color: col, roughness: 0.8 }), p, s);
@@ -33,6 +35,34 @@ const table = (s, y = 0.8) => {
 const at30 = f => (t, sh) => f((sh.lt || 0) >= 1);
 export const CASES = {
 	// mistakes
+	flush: [
+		/lie in one plane/,
+		s => {
+			B(s, [0.6, 0.4, 0.6], [0, 0.2, 0]);
+			M(new THREE.PlaneGeometry(0.3, 0.4).rotateX(-Math.PI / 2), std({ color: '#f4f0e6' }), [0, 0.4, 0], s);
+		},
+		{ cam: { t: [0, 0.4, 0], hh: 0.9, elev: 35 } }
+	],
+	handle_gap: [
+		/does not touch what it carries.*handle/,
+		s => handle(man(s), B(s, [0.12, 0.12, 0.12], [0, 0, 0]), [[0, 'R']], { snap: [0.3, -0.1, 0] })
+	],
+	hand_in_body: [
+		/forearm inside the own body/,
+		s => {
+			const a = man(s);
+			reach(
+				a,
+				'R',
+				() =>
+					wp(a.o.getObjectByName('Hips'))
+						.lerp(wp(a.o.getObjectByName('Chest')), 0.5)
+						.toArray(),
+				0,
+				99
+			);
+		}
+	],
 	float_stand: [/farmer.*(above the ground|nothing under)/, s => man(s, 'Idle_Loop', [0, 0.15, 0])],
 	sit_air: [/farmer.*nothing under/, s => man(s, 'Sitting_Idle_Loop')],
 	sunk: [/under the ground/, s => man(s, 'Idle_Loop', [0, -0.2, 0])],
@@ -407,8 +437,16 @@ export const CASES = {
 			man(s);
 			B(s, [0.6, 0.55, 0.6], [0, 0.28, 0]);
 			B(s, [1.8, 1, 0.1], [0.25, 0.5, 0.75]);
-			B(s, [0.1, 1, 1.4], [1, 0.5, 0.1]);
+			B(s, [0.1, 0.98, 1.38], [1, 0.49, 0.09]); // not flush with the other box (top, front): faces in one plane really flicker
 		}
+	],
+	ok_flush_lifted: [
+		null,
+		s => {
+			B(s, [0.6, 0.4, 0.6], [0, 0.2, 0]);
+			M(new THREE.PlaneGeometry(0.3, 0.4).rotateX(-Math.PI / 2), std({ color: '#f4f0e6' }), [0, 0.402, 0], s);
+		},
+		{ cam: { t: [0, 0.4, 0], hh: 0.9, elev: 35 } }
 	],
 	ok_furniture: [
 		null,

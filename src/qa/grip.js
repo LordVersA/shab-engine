@@ -1,7 +1,8 @@
 // What carry() promises, measured on the drawn skin: while it is held, the object is touched, and the hand does not move on it.
 import { nearest, propTris } from '../../modules/body/src/index.js';
 import { v3 } from '../core/util.js';
-import { screen, shown } from './space.js';
+import { holdW } from '../actors/hands.js';
+import { nameOf, screen, shown } from './space.js';
 
 const HAND = /^(Wrist|Index|Middle|Ring|Pinky|Thumb)/;
 export const SLIP = 0.005,
@@ -24,15 +25,23 @@ function handSkin(root, s) {
 }
 const skinAt = ({ m, i }) => m.localToWorld(m.getVertexPosition(i, v3(0, 0, 0)));
 export function gripCheck(mix) {
-	const all = mix.flatMap(m =>
-		(m.carries || []).flatMap(C => C.sides.map(s => ({ C, s, root: m.getRoot(), kind: m.kind, slip: 0, gap: null })))
-	);
+	const entry = (m, C, s, held) => ({ C, s, held, root: m.getRoot(), kind: m.kind, slip: 0, gap: null }),
+		all = mix.flatMap(m => [
+			...(m.carries || []).flatMap(C => C.sides.map(s => entry(m, C, s, lt => lt >= Math.max(C.K.grab, 0) && lt <= C.K.drop))),
+			// the old way (handle): the object rides on the wrist wherever it is; measured the same, so a bottle behind the hand is caught
+			...(m.props || []).flatMap(H => {
+				const C = { obj: H.obj, name: `${nameOf(H.obj)}, held with handle(): use carry`, old: true };
+				return ['R', 'L']
+					.filter(s => H.seq.some(([, h]) => h === s || h === 'both'))
+					.map(s => entry(m, C, s, lt => holdW(H.seq, lt, s) > 0.99));
+			})
+		]);
 	return {
 		sample({ f, lt, cam }) {
 			const surfaces = new Map();
 			for (const c of all) {
-				const { K, obj } = c.C;
-				if (!shown(c.root) || !shown(obj) || lt < Math.max(K.grab, 0) || lt > K.drop) continue;
+				const { obj } = c.C;
+				if (!shown(c.root) || !shown(obj) || !c.held(lt)) continue;
 				const P = (c.skin ||= handSkin(c.root, c.s)).map(skinAt),
 					xy = P.length && screen(P[0], cam);
 				if (!xy) continue;
@@ -51,7 +60,7 @@ export function gripCheck(mix) {
 				const say = (what, at) => ({ ...at, what: `${kind}: ${s === 'L' ? 'left' : 'right'} hand ${what} (${C.name})` }),
 					out = [];
 				if (gap > GAP) out.push(say(`does not touch what it carries: ${Math.round(gap * 1000)} mm away`, gapAt));
-				if (slip > SLIP) out.push(say(`slides ${Math.round(slip * 1000)} mm on what it carries`, slipAt));
+				if (slip > SLIP && !C.old) out.push(say(`slides ${Math.round(slip * 1000)} mm on what it carries`, slipAt));
 				return out;
 			}),
 		all

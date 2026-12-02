@@ -63,6 +63,9 @@ export const PH = [
 	'covered_car',
 	'wooden_display_shelves_01',
 	'Television_01',
+	'television_02', // CRT computer monitor
+	'rusted_spade_01',
+	'sofa_03',
 	'round_spectacles',
 	'portable_cassette_player'
 ];

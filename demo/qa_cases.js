@@ -16,6 +16,7 @@ import {
 	lay,
 	leanOn,
 	ph,
+	phPart,
 	physics,
 	pose,
 	reach,
@@ -253,6 +254,16 @@ export const CASES = {
 			anim.push(() => L.fixed && ((y ??= L.fixed.p.y), (L.fixed.p.y = y - 0.04)));
 		}
 	],
+	// a model of two open shells (a suitcase's lid and base): the hand laid inside it, under its top
+	lay_in_case: [
+		/right hand.*inside|is inside \(right hand/,
+		s => {
+			B(s, [0.6, 0.7, 0.4], [0, 0.35, 0.45]);
+			const c = phPart(s, 'vintage_suitcase', /_01_/, [0, 0.7, 0.45], 0, 0.8),
+				top = new THREE.Box3().setFromObject(c).max.y;
+			lay(man(s, 'Idle_Loop', [0, 0, 0], 0), 'R', c, { spot: [-0.1, top - 0.17, 0.45] });
+		}
+	],
 	lean_far: [/does not touch \(leans/, s => leanOn(man(s, 'Idle_Loop', [0, 0, 0.6], 0), B(s, [3, 1.2, 0.2], [0, 0.6, -0.6]))],
 	hug_far: [
 		/does not touch \(hugs/,
@@ -438,6 +449,15 @@ export const CASES = {
 			B(s, [0.6, 0.55, 0.6], [0, 0.28, 0]);
 			B(s, [1.8, 1, 0.1], [0.25, 0.5, 0.75]);
 			B(s, [0.1, 0.98, 1.38], [1, 0.49, 0.09]); // not flush with the other box (top, front): faces in one plane really flicker
+		}
+	],
+	ok_lay_case: [
+		null,
+		s => {
+			B(s, [0.6, 0.7, 0.4], [0, 0.35, 0.45]);
+			const c = phPart(s, 'vintage_suitcase', /_01_/, [0, 0.7, 0.45], 0, 0.8),
+				top = new THREE.Box3().setFromObject(c).max.y;
+			lay(man(s, 'Idle_Loop', [0, 0, 0], 0), 'R', c, { spot: [-0.15, top, 0.45] });
 		}
 	],
 	ok_flush_lifted: [

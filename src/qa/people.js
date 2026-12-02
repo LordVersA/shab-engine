@@ -8,6 +8,8 @@ const LIMBS = [
 	['LowerArmL', 'WristL', 'left forearm'],
 	['UpperArmR', 'LowerArmR', 'right arm'],
 	['LowerArmR', 'WristR', 'right forearm'],
+	['WristL', 'Middle3L', 'left hand'],
+	['WristR', 'Middle3R', 'right hand'],
 	['UpperLegL', 'LowerLegL', 'left thigh'],
 	['LowerLegL', 'FootL', 'left shin'],
 	['UpperLegR', 'LowerLegR', 'right thigh'],
@@ -144,7 +146,7 @@ export function peopleCheck(roots, kinds, N) {
 						continue;
 					}
 					for (const { p, part } of a.pts) {
-						if (part === 'body' || part === 'head') continue;
+						if (part === 'body' || part === 'head' || / hand$/.test(part)) continue; // hands touch others on purpose (hug, lay): contact.js checks them
 						const d = Math.max(0.11 - segD(p, h, c), 0.07 - p.distanceTo(hd)),
 							xy = d > 0 && screen(p, cam);
 						if (xy && seen(p, cam, meshes))

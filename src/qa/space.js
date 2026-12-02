@@ -25,15 +25,32 @@ export const first = (from, dir, far, meshes) => {
 	);
 };
 // how deep a point is inside a mesh (0 = outside): every ray from it must first leave through a back face. Rooms (drawn from the inside) and open shells don't count.
+// how deep p is inside m: every ray out of it first meets a back face. Of m or another part of the same thing near p, since a model is often
+// open shells that close only together (a suitcase's lid and base)
+const ok = m => m.isMesh && !m.isInstancedMesh && !Array.isArray(m.material) && m.material.side !== THREE.BackSide;
+function partsNear(m, p) {
+	let o = m;
+	while (o.parent && !o.parent.isScene) o = o.parent;
+	const out = [];
+	o.traverse(x => x.visible && ok(x) && (x === m || (x.userData.qaBox || boxOf(x)).distanceToPoint(p) < 0.3) && out.push(x));
+	return out;
+}
 export function depth(m, p) {
-	if (m.isInstancedMesh || Array.isArray(m.material) || m.material.side === THREE.BackSide) return 0;
-	let d = Infinity;
+	if (!ok(m)) return 0;
+	const parts = partsNear(m, p);
+	let d = Infinity,
+		solid = true;
 	for (const dir of DIRS) {
-		const h = rayFirst(p, dir, 20, [m], true);
-		if (!h || !h.back) return 0;
+		const h = rayFirst(p, dir, 2, parts, true);
+		if (!h) return 0;
+		solid &&= h.back;
 		d = Math.min(d, h.distance);
 	}
-	return d;
+	if (solid) return d;
+	// or shut in a small hollow thing (a closed suitcase, a box): every way out meets it. Rooms are big, and people are meant to be in them
+	const b = new THREE.Box3();
+	parts.forEach(x => b.union(x.userData.qaBox || boxOf(x)));
+	return Math.max(...b.getSize(new THREE.Vector3()).toArray()) < 2 ? d : 0;
 }
 const localBox = m => {
 	const shape = m.isInstancedMesh ? m : m.geometry;
@@ -57,10 +74,12 @@ export const screen = (p, cam) => {
 		: null;
 };
 // can the viewer see this point? `skip` = the mesh the point is in
+// p in sight of the camera; skip: the thing p is inside (with its other parts near p: a point inside a suitcase is hidden only by the suitcase)
 export const seen = (p, cam, meshes, skip) => {
 	const d = p.clone().sub(cam.position),
-		far = d.length() - 0.12;
-	return far <= 0 || !first(cam.position, d.normalize(), far, skip ? meshes.filter(m => m !== skip) : meshes);
+		far = d.length() - 0.12,
+		out = skip && new Set(ok(skip) ? partsNear(skip, p) : [skip]);
+	return far <= 0 || !first(cam.position, d.normalize(), far, out ? meshes.filter(m => !out.has(m)) : meshes);
 };
 export const nameOf = m => {
 	for (let o = m; o && !o.isScene; o = o.parent) if (o.userData.key || o.name) return o.userData.key || o.name;

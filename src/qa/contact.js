@@ -29,7 +29,7 @@ export function contactCheck(mix) {
 				return {
 					p: at(B('Hips')),
 					gap: dir === 'sit' ? (low < 0 ? 0 : nearest(P, tris)) : 0,
-					deep: -low - (S.K.soft || 0),
+					deep: Math.max(0, -low),
 					foot: Math.hypot(ft.x - c.foot0.x, ft.z - c.foot0.z)
 				};
 			});

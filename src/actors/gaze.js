@@ -2,11 +2,19 @@ import { bone } from '../core/strict.js';
 import * as THREE from 'three';
 import { D } from '../core/units.js';
 import { v3 } from '../core/util.js';
+import { touch } from './ik.js';
 import { I, _f, _q, _q2, _v } from './scratch.js';
 
 // gaze(a, target, k): turn neck + head toward a world point [x,y,z] / Object3D / fn(t) -> [x,y,z]; on top of the clip, max ~75°
 export function gaze(a, target, k = 0.85) {
-	a.mixer.gaze = { a, target, k, neck: bone(a, 'Neck'), head: bone(a, 'Head') };
+	a.mixer.gaze = {
+		a,
+		target,
+		k,
+		dynamic: typeof target === 'function' || !!target.isObject3D,
+		neck: bone(a, 'Neck'),
+		head: bone(a, 'Head')
+	};
 	return a;
 }
 // blinks(a): the eyes close for 0.12 s every 2.5-5 s (eye material swapped to skin); seeded per actor
@@ -25,18 +33,17 @@ export function blinks(a, seed = Math.abs(a.g.position.x * 7.3 + a.g.position.z 
 	if (lids.length) a.mixer.blink = { lids, open: lids[0].color.clone(), skin: skin || new THREE.Color('#d8a080'), seed };
 	return a;
 }
-export function gazePose(m, t, sh) {
+export function gazeTarget(m, t, sh) {
+	const target = m.gaze.target;
+	if (typeof target === 'function') return v3(...target(t, sh));
+	return target.isObject3D ? target.getWorldPosition(v3(0, 0, 0)) : v3(...target);
+}
+export function gazePose(m, t, sh, target) {
 	const g = m.gaze;
 	if (g && g.head) {
-		g.pre = [g.neck, g.head].map(b => b && b.quaternion.clone());
 		const A = g.a.g;
 		A.updateMatrixWorld(true);
-		const tp =
-			typeof g.target === 'function'
-				? v3(...g.target(t, sh))
-				: g.target.isObject3D
-					? g.target.getWorldPosition(v3(0, 0, 0))
-					: v3(...g.target);
+		const tp = target ?? gazeTarget(m, t, sh);
 		const hp = g.head.getWorldPosition(_v),
 			to = tp.sub(hp).normalize(),
 			fwd = _f
@@ -51,6 +58,7 @@ export function gazePose(m, t, sh) {
 			[g.head, 0.6]
 		]) {
 			if (!b) continue;
+			touch(m, b);
 			b.updateMatrixWorld(true);
 			const dq = _q2.slerpQuaternions(I, full, k * g.k),
 				wq = dq.multiply(b.getWorldQuaternion(new THREE.Quaternion()));

@@ -3,6 +3,7 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { clipOf } from './cast.js';
 import { AS, fit } from '../assets/library.js';
 import { pick, rng, v3 } from '../core/util.js';
+import { bone } from '../core/strict.js';
 
 export const ROBES = [
 	'#6a2a24',
@@ -59,9 +60,9 @@ export function actor(scene, kind, { clip, robe = false, t0 = 0, speed = 1 } = {
 export function hold(act, obj, off = [0, -0.16, 0]) {
 	act.mixer.setTime(0);
 	act.g.updateMatrixWorld(true);
-	const b = act.o.getObjectByName('WristR');
-	obj.position.copy(b.getWorldPosition(v3(0, 0, 0))).add(v3(...off));
+	const b = bone(act, 'WristR');
 	act.g.parent.add(obj);
+	obj.position.copy(act.g.parent.worldToLocal(b.getWorldPosition(v3(0, 0, 0)).add(v3(...off))));
 	obj.updateMatrixWorld(true);
 	b.attach(obj);
 }

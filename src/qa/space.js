@@ -34,19 +34,13 @@ export function depth(m, p) {
 	}
 	return d;
 }
-export const boxOf = m => {
-	if (m.isInstancedMesh) {
-		m.boundingBox || m.computeBoundingBox();
-		return m.boundingBox.clone().applyMatrix4(m.matrixWorld);
-	}
-	m.geometry.boundingBox || m.geometry.computeBoundingBox();
-	return m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld);
+const localBox = m => {
+	const shape = m.isInstancedMesh ? m : m.geometry;
+	if (!shape.boundingBox) shape.computeBoundingBox();
+	return shape.boundingBox;
 };
-export const shown = o => {
-	let v = o.visible;
-	o.traverseAncestors(q => (v &&= q.visible));
-	return v;
-};
+export const boxOf = m => localBox(m).clone().applyMatrix4(m.matrixWorld);
+export { shown } from '../core/util.js';
 // the surface under a point: { point, object }; only meshes whose box is above or below it are asked
 export const under = (p, meshes, up = 0.25, far = 4) =>
 	first(
@@ -71,10 +65,33 @@ export const nameOf = m => {
 	for (let o = m; o && !o.isScene; o = o.parent) if (o.userData.key || o.name) return o.userData.key || o.name;
 	return 'a prop';
 };
+const projected = new THREE.Vector3(),
+	previous = new THREE.Vector3();
 export const px = (a, b, cam, cam0) => {
-	const p = a.clone().project(cam),
-		q = b.clone().project(cam0);
-	return p.z < 1 && q.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1 && Math.abs(q.x) < 1.1 && Math.abs(q.y) < 1.1
+	const p = projected.copy(a).project(cam),
+		q = previous.copy(b).project(cam0);
+	return Math.abs(p.z) < 1 && Math.abs(q.z) < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1 && Math.abs(q.x) < 1.1 && Math.abs(q.y) < 1.1
 		? Math.hypot((p.x - q.x) * W, (p.y - q.y) * H) / 2
 		: 0;
 };
+
+const local = new THREE.Vector3(),
+	world = new THREE.Vector3(),
+	before = new THREE.Vector3();
+export function meshMotion(m, prev, cam, cam0) {
+	const curr = m.matrixWorld;
+	const motion = () => px(world.copy(local).applyMatrix4(curr), before.copy(local).applyMatrix4(prev), cam, cam0);
+	local.set(0, 0, 0);
+	let distance = motion();
+	// Translation already moves the origin. A changing basis also moves points around it.
+	if (!curr.elements.some((x, i) => i < 12 && x !== prev.elements[i])) return distance;
+	const bounds = localBox(m);
+	for (const axis of ['x', 'y', 'z']) {
+		for (const end of [bounds.min, bounds.max]) {
+			bounds.getCenter(local);
+			local[axis] = end[axis];
+			distance = Math.max(distance, motion());
+		}
+	}
+	return distance;
+}

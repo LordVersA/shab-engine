@@ -62,6 +62,19 @@ function setYard() {
 Object.assign(STORY_SETS, { yard: setYard });
 ```
 
+Use `reachFor(actor, 'R', target, 1.8)` when a character should look, turn, and lean before reaching a wrist target at 1.8 seconds. The target may be a world point, an Object3D marker, or a function of shot time (`(t, sh) => [x, y, z]`). The options `time`, `hold`, and `grip` control preparation time, time at contact, and finger closure. Place the target within leaning distance of the planted feet.
+
+For a pickup, use the prop's existing baked grip and opt into the same preparation. The hand comes from the selected grip. The Lab's `contact_pickup` shot uses this sequence.
+
+```js
+carry(actor, bottle, 'bottle', {
+  wholeBody: true,
+  grab: 1.8,
+  drop: 3.8,
+  at: [-0.08, -0.3, 0.32]
+});
+```
+
 A video module exports `VO`, `MUSIC`, `ACCENT_COLOR` and `timeline(fps)` (a list of shots: set, camera, start, length, captions).
 `comp('MyVideo', module)` from `src/composition.jsx` makes it a Remotion composition. `demo/` is a complete working example.
 

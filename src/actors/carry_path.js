@@ -32,8 +32,9 @@ export function objectAt(K, lt, rest, arms, put) {
 	if (!had && lt <= K.grab) return rest;
 	if (lt >= K.drop) return put;
 	const T = times(K),
-		up = had ? 1 : ease((lt - K.grab - 0.08) / K.lift),
-		down = K.drop === Infinity ? 0 : ease((lt - T.down) / (K.lift - 0.08)),
+		pause = Math.min(0.08, K.lift / 2),
+		up = had ? 1 : ease((lt - K.grab - pause) / (K.lift - pause)),
+		down = K.drop === Infinity ? 0 : ease((lt - T.down) / (K.lift - pause)),
 		o = mix(mix(rest, arms, up), put, down);
 	// straight up before it goes sideways: it leaves the table without scraping along it
 	const arc = (w, A) => Math.sin(Math.PI * w) * 0.25 * Math.max(0, 0.16 - Math.max(0, arms.p.y - A.p.y));
@@ -47,13 +48,17 @@ export function handAt(K, lt) {
 		out = K.drop === Infinity ? -1 : lt - K.drop,
 		a = ease((lt - T.start) / (K.reach * 0.8)),
 		b = ease(out / K.reach),
-		fist = ease((lt - (K.grab - 0.2)) / 0.2);
+		fist = ease(1 + (lt - K.grab) / 0.2),
+		approach = K.reach * 0.45;
 	return {
 		follow: K.grab <= 0 && lt < K.drop ? 1 : a * (1 - b),
 		away:
 			K.grab <= 0 && out < 0
 				? 0
-				: Math.max(1 - ease((lt - (K.grab - K.reach * 0.45)) / (K.reach * 0.45 - 0.1)), out > 0 ? ease((out - 0.12) / (K.reach * 0.5)) : 0),
+				: Math.max(
+						1 - ease((lt - K.grab + approach) / (approach - Math.min(0.1, approach / 2))),
+						out > 0 ? ease((out - 0.12) / (K.reach * 0.5)) : 0
+					),
 		close: K.grab <= 0 && out < 0 ? 1 : fist * (1 - ease(out / 0.18)),
 		hand: K.grab <= 0 && out < 0 ? 1 : ease((lt - T.start) / (K.reach * 0.5)) * (1 - ease((out - 0.15) / (K.reach * 0.6)))
 	};

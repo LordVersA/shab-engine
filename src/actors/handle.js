@@ -1,6 +1,7 @@
 import { check } from '../core/strict.js';
 import * as THREE from 'three';
 import { v3 } from '../core/util.js';
+import { aside } from './aside.js';
 import { poseAt } from './drive.js';
 import { grips, holdW } from './hands.js';
 
@@ -11,18 +12,10 @@ import { grips, holdW } from './hands.js';
 // so it is picked up without a jump; for carrying from the start grab at 0. under: an object (table, crate) moved below that spot.
 export function handle(a, obj, seq, { snap, under, upright, grip = true } = {}) {
 	for (const [, side] of seq) if (side != null) check('hand', side, ['R', 'L', 'both']);
+	seq = [...seq].sort((x, y) => x[0] - y[0]);
 	if (grip) grips(a, lt => ({ R: holdW(seq, lt, 'R'), L: holdW(seq, lt, 'L') })); // fingers close on it (src: IK layer below)
-	obj.updateMatrixWorld(true);
-	(a.mixer.props ||= []).push({
-		a,
-		obj,
-		seq: [...seq].sort((x, y) => x[0] - y[0]),
-		rest: obj.matrixWorld.clone(),
-		snap,
-		under,
-		upright,
-		cache: {}
-	});
+	obj.updateWorldMatrix(true, false);
+	(a.mixer.props ||= []).push({ a, obj, seq, rest: obj.matrixWorld.clone(), snap, under, upright, cache: {} });
 	return a;
 }
 export const handM = (a, h) => {
@@ -40,21 +33,33 @@ export const handM = (a, h) => {
 		v3(1, 1, 1)
 	);
 };
+const heldMatrix = (P, H, base, off, hp) => {
+	if (!P.upright) return H.multiply(off);
+	const delta = v3(0, 0, 0).setFromMatrixPosition(H).sub(hp);
+	return base.clone().setPosition(delta.add(v3(0, 0, 0).setFromMatrixPosition(base)));
+};
 export function props(m, t, lt) {
-	const dt = t - lt;
+	const dt = t - lt,
+		key = dt.toFixed(4);
 	let moved = false;
 	for (const P of m.props) {
 		// per segment j: base[j] = object at the moment of seq[j]; off[j] = grip offset (hand^-1 * base)
-		const key = dt.toFixed(4);
 		if (P.cache[key]) continue;
 		let rest = P.rest;
 		const base = [rest],
 			off = [],
-			hp = [];
+			hp = [],
+			atHand = (at, h) => {
+				poseAt(m, at + dt, at);
+				if (!m.sits) return handM(P.a, h);
+				return aside(P.a, () => {
+					for (const seat of m.sits) seat.poseAt(at);
+					return handM(P.a, h);
+				});
+			};
 		P.seq.forEach(([at, h], j) => {
 			if (h) {
-				poseAt(m, at + dt, at);
-				const H = handM(P.a, h);
+				const H = atHand(at, h);
 				if (P.snap && !off.length) {
 					const q = new THREE.Quaternion(),
 						sc = v3(0, 0, 0);
@@ -71,35 +76,26 @@ export function props(m, t, lt) {
 			}
 			const nx = P.seq[j + 1];
 			if (!nx) return;
-			if (h) {
-				poseAt(m, nx[0] + dt, nx[0]);
-				base[j + 1] = handM(P.a, h).multiply(off[j]);
-			} else base[j + 1] = base[j];
+			base[j + 1] = h ? heldMatrix(P, atHand(nx[0], h), base[j], off[j], hp[j]) : base[j];
 		});
 		P.cache[key] = { base, off, rest, hp };
 		moved = true;
-		if (P.under) {
+	}
+	if (moved) poseAt(m, t, lt);
+	for (const P of m.props) {
+		const { base, off, rest, hp } = P.cache[key],
+			j = P.seq.findLastIndex(([at]) => lt >= at),
+			h = j >= 0 && P.seq[j][1];
+		if (P.under && P.supportKey !== key) {
 			const p = v3(0, 0, 0).setFromMatrixPosition(rest),
 				u = P.under;
 			u.position.set(p.x, 0, p.z);
 			u.scale.setScalar(1);
 			u.updateMatrixWorld(true);
 			u.scale.setScalar(p.y / new THREE.Box3().setFromObject(u).max.y);
+			P.supportKey = key;
 		} // support grows to meet the object's bottom
-	}
-	if (moved) poseAt(m, t, lt);
-	for (const P of m.props) {
-		const { base, off, rest, hp } = P.cache[dt.toFixed(4)],
-			j = P.seq.findLastIndex(([at]) => lt >= at),
-			h = j >= 0 && P.seq[j][1];
-		let M = j < 0 ? rest : h ? handM(P.a, h).multiply(off[j]) : base[j];
-		if (P.upright && h) {
-			const q = new THREE.Quaternion(),
-				sc = v3(0, 0, 0),
-				p0 = v3(0, 0, 0);
-			base[j].decompose(p0, q, sc);
-			M = new THREE.Matrix4().compose(p0.sub(hp[j]).add(v3(0, 0, 0).setFromMatrixPosition(handM(P.a, h))), q, sc);
-		} // hangs level from the hand (handle / bag / lantern)
+		const M = j < 0 ? rest : h ? heldMatrix(P, handM(P.a, h), base[j], off[j], hp[j]) : base[j];
 		const o = P.obj;
 		o.parent.updateMatrixWorld(true);
 		new THREE.Matrix4().copy(o.parent.matrixWorld).invert().multiply(M).decompose(o.position, o.quaternion, o.scale);

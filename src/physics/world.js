@@ -11,7 +11,7 @@ import { qErr, ragBuild, ragStep, ragTarget } from './ragdoll.js';
 import { physShape, physTri, unscaled } from './shapes.js';
 import { GROUND_G, PDT, PHZ, PQ, PREC, PV, RQ, RV } from './shared.js';
 
-export function physWorld(P, dt) {
+export function physWorld(P, dt, actorsAt) {
 	const w = new RAPIER.World({ x: 0, y: P.g, z: 0 });
 	w.timestep = PDT;
 	w.integrationParameters.numSolverIterations = 8;
@@ -85,7 +85,7 @@ export function physWorld(P, dt) {
 	B.rags = P.rags.filter(R => !other || (!other.has(R.a) && seen(R.a.g) && !R.a.mixer.noSolid)).map(R => ({ ...R }));
 	B.rags.forEach((R, k) => {
 		R.sh = P.sh;
-		ragTarget(R, 0, dt);
+		ragTarget(R, 0, dt, actorsAt);
 		ragBuild(P, B, R, k);
 	});
 	const obst = new Map(),
@@ -95,7 +95,7 @@ export function physWorld(P, dt) {
 		if (R.o.puppet) {
 			if (R.o.against !== 'auto') R.o.against.forEach(o => obst.set(o, R.o.shape));
 			else {
-				const N = puppetNear(P, R, dt);
+				const N = puppetNear(P, R, dt, actorsAt);
 				N.near.forEach(([o, k]) => obst.set(o, R.o.shape || k));
 				wall.push(...N.wall);
 			}
@@ -128,13 +128,13 @@ export function physWorld(P, dt) {
 	// pre-roll: a start pose already inside a prop is pushed out before shot time 0 (the puppet holds still at its first pose)
 	const pup = B.rags.filter(R => R.o.puppet);
 	if (pup.length) {
-		const t0 = pup.map(R => ragTarget(R, 0, dt));
+		const t0 = pup.map(R => ragTarget(R, 0, dt, actorsAt));
 		for (let i = 0; i < 60; i++) {
 			pup.forEach((R, k) => puppetStep(R, t0[k], PREC - 1));
 			w.step();
 		}
 	}
-	B.rags.forEach(R => R.o.puppet && (R.anim = ragTarget(R, 0, dt)));
+	B.rags.forEach(R => R.o.puppet && (R.anim = ragTarget(R, 0, dt, actorsAt)));
 	return B;
 }
 export const wake = (b, o) => {
@@ -142,7 +142,7 @@ export const wake = (b, o) => {
 	if (o.w) b.setAngvel(RV(v3(...o.w)), true);
 };
 // one record: snapshot, then PREC steps (with the controls of this moment)
-export function physRecord(P, B) {
+export function physRecord(P, B, actorsAt) {
 	const r = B.rec.length,
 		T = (r * PREC) / PHZ,
 		snap = [];
@@ -168,7 +168,7 @@ export function physRecord(P, B) {
 			else snap.push(0, 0, 0, e.x * k, e.y * k, e.z * k, 0);
 		}
 	B.rec.push(new Float32Array(snap));
-	const tg = B.rags.map(R => ragTarget(R, T + PREC / PHZ, B.dt)); // where the clip will be at the next record
+	const tg = B.rags.map(R => ragTarget(R, T + PREC / PHZ, B.dt, actorsAt)); // where the clip will be at the next record
 	B.rags.forEach((R, k) => {
 		if (!R.o.puppet) return;
 		R.anim = Object.fromEntries(Object.entries(tg[k]).map(([n, x]) => [n, { p: x.p.clone(), q: x.q }]));
@@ -207,7 +207,7 @@ export function physRecord(P, B) {
 		if (R.o.puppet) R.B.prev = tg[k];
 	});
 }
-export function physApply(P, t, sh) {
+export function physApply(P, t, sh, actorsAt, restore) {
 	const on = !P.beats || P.beats.includes(sh.beat),
 		T = Math.max(0, sh.lt || 0),
 		dt = t - (sh.lt || 0);
@@ -218,11 +218,12 @@ export function physApply(P, t, sh) {
 	}
 	if (P.auto && !P.rags.length) return;
 	const key = P.rags.length ? dt.toFixed(3) : '0',
-		B = (P.cache[key] ||= physWorld(P, dt)),
+		B = (P.cache[key] ||= physWorld(P, dt, actorsAt)),
 		need = Math.floor((T * PHZ) / PREC) + 2 + (P.rags.some(R => R.o.puppet) ? LOOK : 0);
 	if (B.rec.length < need) {
-		while (B.rec.length < need) physRecord(P, B);
-		for (const R of B.rags) drive(R.a.mixer, t, sh);
+		while (B.rec.length < need) physRecord(P, B, actorsAt);
+		if (restore && B.rags.some(R => R.a.mixer.gaze?.dynamic)) restore();
+		else for (const R of B.rags) drive(R.a.mixer, t, sh);
 	} // baking posed the actors: back to now
 	const x = (T * PHZ) / PREC,
 		k = Math.min(Math.floor(x), B.rec.length - 2),

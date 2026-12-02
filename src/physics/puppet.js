@@ -10,13 +10,13 @@ export const CHAIN = n =>
 	(/L$/.test(n) ? 'L' : /R$/.test(n) ? 'R' : 'T') + (/^(arm|fore)/.test(n) ? 'a' : /^(thigh|shin|foot)/.test(n) ? 'l' : '');
 // what is within reach of the actor's path (hips sampled every .5 s over 8 s): near = props, their own boxes, per mesh (a table top and its legs apart;
 // the real triangles for what the actor sits or lies in), wall = the steep triangles of rooms, houses, big rocks
-export function puppetNear(P, R, dt) {
+export function puppetNear(P, R, dt, actorsAt) {
 	const own = new Set();
 	P.s.userData.mix?.forEach(m => m.getRoot().traverse(o => own.add(o)));
 	P.items.forEach(it => it.obj.traverse(o => own.add(o)));
 	const hips = [];
 	for (let T = 0; T <= 8; T += 0.5) {
-		ragTarget(R, T, dt);
+		ragTarget(R, T, dt, actorsAt);
 		hips.push(R.B.parts.pelvis.b.getWorldPosition(v3(0, 0, 0)));
 	}
 	const near = [],

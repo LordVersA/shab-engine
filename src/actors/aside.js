@@ -7,13 +7,17 @@ export function aside(a, f) {
 		mods = m.mods || [];
 	a.g.traverse(o => (o.isBone || o === a.g || o === a.o) && keep.push([o, o.position.clone(), o.quaternion.clone()]));
 	if (m.mods) unmod(m);
-	const r = f();
-	for (const [o, p, q] of keep) {
-		o.position.copy(p);
-		o.quaternion.copy(q);
+	const pre = m.pre;
+	try {
+		return f();
+	} finally {
+		for (const [o, p, q] of keep) {
+			o.position.copy(p);
+			o.quaternion.copy(q);
+		}
+		m.pre = pre;
+		m.mods = mods;
+		m.modSet = new Set(mods.map(x => x[0]));
+		a.g.updateMatrixWorld(true);
 	}
-	m.mods = mods;
-	m.modSet = new Set(mods.map(x => x[0]));
-	a.g.updateMatrixWorld(true);
-	return r;
 }

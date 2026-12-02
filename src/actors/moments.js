@@ -1,7 +1,8 @@
 import { bone, check } from '../core/strict.js';
 import * as THREE from 'three';
 import { smooth } from '../core/math.js';
-import { v3 } from '../core/util.js';
+import { shown, v3 } from '../core/util.js';
+import { reachPosture } from './reach_posture.js';
 import { grips, hands } from './hands.js';
 import { ik2, setWorldQ, touch, wp, wq } from './ik.js';
 
@@ -22,12 +23,37 @@ export function reach(a, side, target, at, len = Infinity, { fade = 0.45, grip =
 	(sceneOf(a.g).userData.reach ||= []).push((t, sh) => {
 		const w = W(sh.lt || 0);
 		if (!w || !a.g.visible) return;
-		a.g.updateMatrixWorld(true);
-		const B = n => a.o.getObjectByName(n + side);
-		const c = wp(B('Wrist')),
-			goal = c.lerp(where(target, t, sh), w),
-			back = v3(0, -1, -1).applyQuaternion(wq(a.mixer.frames ? a.o : a.g)); // elbows point down and back
-		ik2(a.mixer, B('UpperArm'), B('LowerArm'), B('Wrist'), goal, back, false);
+		reachArm(a, side, target, t, sh, w);
+	});
+	return a;
+}
+function reachArm(a, side, target, t, sh, weight) {
+	a.g.updateMatrixWorld(true);
+	const B = n => a.o.getObjectByName(n + side),
+		wrist = B('Wrist'),
+		goal = wp(wrist).lerp(where(target, t, sh), weight),
+		back = v3(0, -1, -1).applyQuaternion(wq(a.mixer.frames ? a.o : a.g));
+	ik2(a.mixer, B('UpperArm'), B('LowerArm'), wrist, goal, back, false);
+}
+// reachFor(a, side, target, contact, { time, hold, grip }): contact is when the wrist arrives, in shot seconds.
+// Preparation starts time seconds earlier. After hold seconds the arm releases and the body eases back to the clip.
+export function reachFor(a, side, target, contact, { time = 0.9, hold = Infinity, grip = 0 } = {}) {
+	check('hand', side, ['R', 'L']);
+	if (!Number.isFinite(contact) || !Number.isFinite(time) || time <= 0 || (hold !== Infinity && (!Number.isFinite(hold) || hold < 0)))
+		throw new Error('reachFor: expected a finite contact time, positive duration and nonnegative hold');
+	if (!Number.isFinite(grip) || grip < 0 || grip > 1) throw new Error('reachFor: grip must be between 0 and 1');
+	const posture = reachPosture(a, side);
+	const release = lt => smooth(1 - (lt - contact - hold) / (time * 0.62));
+	if (grip) grips(a, lt => ({ [side]: grip * smooth(1 + (lt - contact) / (time * 0.22)) * release(lt) }));
+	(sceneOf(a.g).userData.reach ||= []).push((t, sh) => {
+		const lt = sh.lt || 0,
+			phase = 1 + (lt - contact) / time,
+			weight = release(lt);
+		if (phase <= 0 || !weight || !shown(a.g)) return;
+		const point = where(target, t, sh);
+		posture(point, phase, weight);
+		const arm = smooth((phase - 0.38) / 0.62) * weight;
+		if (arm) reachArm(a, side, point, t, sh, arm);
 	});
 	return a;
 }

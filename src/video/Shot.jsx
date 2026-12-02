@@ -46,7 +46,7 @@ export function Shot({ sh, globalFrom, idx }) {
 			ctx = ref.current.getContext('2d');
 		for (let i = 0; i < n; i++) {
 			const f = frame + (n > 1 ? (i / (n - 1) - 0.5) * 0.5 : 0),
-				v = E.view({ ...sh, post, lt: f / fps, lp: f / sh.dur }, ctx);
+				v = E.view({ ...sh, post, fps, lt: f / fps, lp: f / sh.dur }, ctx);
 			E.draw(v, 1 + (globalFrom + f) / fps, {
 				i,
 				grainT: 1 + (globalFrom + frame) / fps,

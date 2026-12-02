@@ -1,6 +1,6 @@
 // Contact: test yard for sit(), lay(), leanOn() and what people do to each other: one small set per case. Not a video; composition "Lab".
 import * as THREE from 'three';
-import { DAY, G, M, STORY_SETS, clasp, hug, lay, leanOn, ph, pose, ptex, rim, sit, std } from '../src/index.js';
+import { DAY, G, M, STORY_SETS, carry, clasp, hug, lay, leanOn, ph, pose, ptex, rim, sit, std } from '../src/index.js';
 
 const X = { yaw: 10, t: [0, 1, 0] }, // the two-person camera
 	who = (s, kind, p = [0, 0, 0]) => pose(s, kind, 'Idle_Loop', p, 0),
@@ -29,8 +29,10 @@ export const CONTACT = {
 	stool: [s => downUp(s, 'worker', 'folding_wooden_stool'), 6],
 	bed: [
 		s => {
-			ph(s, 'old_bed_frame', [0, 0, 0], 0, 0.8);
-			const m = M(new THREE.BoxGeometry(0.68, 0.12, 1.5, 28, 4, 60), std({ color: '#c8c0b0', roughness: 0.95 }), [0, 0.45, 0], s);
+			const bed = new THREE.Group();
+			s.add(bed);
+			ph(bed, 'old_bed_frame', [0, 0, 0], 0, 0.8);
+			const m = M(new THREE.BoxGeometry(0.68, 0.12, 1.5, 28, 4, 60), std({ color: '#c8c0b0', roughness: 0.95 }), [0, 0.45, 0], bed);
 			m.name = 'mattress';
 			downUp(s, 'casualman', m, { face: 90, soft: 0.05 });
 		},
@@ -113,6 +115,17 @@ export const CONTACT = {
 		},
 		3,
 		X
+	],
+	pickup: [
+		s => {
+			box(s, [0.64, 0.055, 0.45], [-0.2, 0.8325, 0.51]);
+			for (const x of [-0.48, 0.08]) for (const z of [0.32, 0.7]) box(s, [0.04, 0.805, 0.04], [x, 0.4025, z]);
+			const actor = who(s, 'woman');
+			const bottle = ph(s, 'plastic_bottle_gallon', [-0.26, 0.86, 0.4], 90, 0.8);
+			carry(actor, bottle, 'bottle', { wholeBody: true, grab: 1.8, drop: 3.8, at: [-0.08, -0.3, 0.32] });
+		},
+		5,
+		{ t: [-0.12, 1.13, 0.17], hh: 0.95, yaw: -43 }
 	]
 };
 for (const [name, [build, , cam]] of Object.entries(CONTACT))

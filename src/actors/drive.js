@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { sat } from '../core/math.js';
 import { v3 } from '../core/util.js';
 import { gazePose } from './gaze.js';
-import { guardApply, guardAt } from './guard.js';
+import { guardApply, guardAt, selfGuard } from './guard.js';
 import { props } from './handle.js';
 import { fingers } from './hands.js';
 import { feetPose, ik2, unmod } from './ik.js';
@@ -201,12 +201,20 @@ export function blend(m, q, T, u, oldPose, newPose, step) {
 	});
 }
 export function drive(m, t, sh = {}) {
+	driveBody(m, t, sh);
+	finishGaze(m, t, sh);
+}
+export function finishGaze(m, t, sh, target) {
+	gazePose(m, t, sh, target);
+	if (m.gaze?.dynamic && m.guard) {
+		const push = selfGuard(m);
+		if (push && m.props) props(m, t, sh.lt || 0);
+	}
+}
+export function driveBody(m, t, sh) {
 	const lt = sh.lt || 0,
-		sw = m.sway,
-		g = m.gaze;
-	// three's mixer skips bones whose clip value didn't change since its last write, so undo last frame's gaze first (else it stacks -> head jitter)
-	if (g?.pre) [g.neck, g.head].forEach((b, i) => b && b.quaternion.copy(g.pre[i]));
-	unmod(m); // and last frame's fingers / foot IK / reach
+		sw = m.sway;
+	unmod(m); // undo gaze, fingers, foot IK and reach before the mixer skips unchanged bones
 	const guard = guardAt(m, t, sh); // hands vs own body: looks at the moments around t, so before the pose of t itself
 	if (sw) {
 		// secondary motion: where head + chest were a moment ago (pure function of t: re-pose the past, no history)
@@ -244,7 +252,6 @@ export function drive(m, t, sh = {}) {
 		if (m.props) props(m, t, lt);
 	} // held objects follow the lowered hips (offsets cached: no re-pose)
 	if (m.post) m.post(m, t, lt); // per-actor pose fix after the clip (e.g. IK a chair-sit pose's legs out flat on the ground)
-	gazePose(m, t, sh);
 	const bl = m.blink;
 	if (bl) {
 		const P = 2.5 + ((bl.seed * 1.7) % 2.5),

@@ -166,13 +166,10 @@ export function guardAt(m, t, sh = {}) {
 			poseAt(m, t0 + x, x);
 			fingers(m, x, t0 + x);
 			const g = m.gaze;
-			if (g?.head) gazePose(m, t0 + x, { ...sh, lt: x });
+			// Other actors are only posed at the requested time. Check their effect on the head after resolving gaze.
+			if (g?.head && !g.dynamic) gazePose(m, t0 + x, { ...sh, lt: x });
 			M.v.set(i, selfGuard(m));
 			unmod(m);
-			if (g?.pre) {
-				[g.neck, g.head].forEach((b, k) => b && b.quaternion.copy(g.pre[k]));
-				g.pre = null;
-			}
 		}
 		return M.v.get(i);
 	};

@@ -4,17 +4,17 @@ export const makeTimeline = (T, SHOTS) => fps => {
 	const F = x => Math.round(x * fps),
 		lines = [...T.lines],
 		out = [];
-	SHOTS.forEach((sh, si) => {
+	SHOTS.forEach(sh => {
+		const previous = out.at(-1),
+			from = previous ? previous.from + previous.dur : 0;
 		if (sh.outro) {
-			const from = out.at(-1).from + out.at(-1).dur,
-				dur = Math.round(2.6 * fps),
-				half = Math.round(dur / 2);
-			out.push({ ...sh, from, dur, chunks: sh.lines.map((text, i) => ({ text, from: i * half, dur: half })) });
+			const dur = F(2.6),
+				boundary = i => Math.round((i * dur) / sh.lines.length);
+			out.push({ ...sh, from, dur, chunks: sh.lines.map((text, i) => ({ text, from: boundary(i), dur: boundary(i + 1) - boundary(i) })) });
 			return;
 		}
 		const mine = lines.splice(0, sh.lines.length),
 			next = lines[0];
-		const from = si === 0 ? 0 : out.at(-1).from + out.at(-1).dur;
 		const end = next ? F((mine.at(-1).end + next.start) / 2) : F(mine.at(-1).end + 1.2);
 		const chunks = mine.flatMap(l => {
 			const size = sh.verse ? l.words.length : Math.ceil(l.words.length / Math.ceil(l.words.length / 10)),

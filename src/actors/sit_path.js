@@ -45,7 +45,7 @@ export class SitPath {
 		if (!this.seat)
 			throw new Error(`sit: no seat under [${spot.toArray().map(x => x.toFixed(2))}] (nothing 15 - 85 cm above the floor there)`);
 		this.spot = spot;
-		this.press = K.soft || 0.008;
+		this.press = K.soft || 0.002; // slight contact on rigid seats, authored compression on cushions
 		this.place(spot, face);
 		this.settle();
 		this.lean();
@@ -58,8 +58,8 @@ export class SitPath {
 	}
 	place(p, yaw) {
 		const { g } = this.a;
-		g.position.set(p.x, this.floor, p.z);
-		g.rotation.set(0, yaw, 0);
+		g.position.copy(g.parent.worldToLocal(v3(p.x, this.floor, p.z)));
+		setWorldQ(g, new THREE.Quaternion().setFromAxisAngle(UP, yaw));
 		g.updateMatrixWorld(true);
 		this.clips.idle.put(this.m, 0);
 		g.updateMatrixWorld(true);
@@ -148,7 +148,7 @@ export class SitPath {
 		// where one stands before: the still foot is already where it will be
 		const move = this.fwd.clone().multiplyScalar(this.zf - this.f(this.feet[this.still].p)),
 			{ g } = this.a;
-		g.position.add(move);
+		g.position.copy(g.parent.worldToLocal(wp(g).add(move)));
 		g.updateMatrixWorld(true);
 		G.d.sub(move);
 		this.feet.forEach(x => x.p.add(move));

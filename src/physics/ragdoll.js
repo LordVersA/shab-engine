@@ -142,10 +142,11 @@ export function ragBuild(P, B, R, k) {
 	R.B = { parts, list: Object.values(parts), H, fwd, M: o.mass, prev: null, live: !!o.puppet };
 }
 // the clip pose at sim time T, as body-frame targets (world pos + body quat per part)
-export function ragTarget(R, T, dt) {
+export function ragTarget(R, T, dt, actorsAt) {
 	const m = R.a.mixer;
 	unmod(m);
-	if (R.o.puppet) drive(m, T + dt, { ...R.sh, lt: T });
+	if (actorsAt && R.o.puppet && m.gaze?.dynamic) actorsAt(T, m);
+	else if (R.o.puppet) drive(m, T + dt, { ...R.sh, lt: T });
 	else poseAt(m, T + dt, T);
 	R.a.g.updateMatrixWorld(true);
 	if (!R.B) return null;

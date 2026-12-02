@@ -62,6 +62,6 @@ export function physics(s, { beats, ground = 0, area = [0, 0, 30], g = -9.81 } =
 		return a;
 	};
 	(s.userData.physP ||= []).push(P);
-	(s.userData.phys ||= []).push((t, sh) => physApply(P, t, sh));
+	(s.userData.phys ||= []).push((...args) => physApply(P, ...args));
 	return P;
 }

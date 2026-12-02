@@ -1,6 +1,7 @@
 // What the checker (src/qa) must and must not report: one tiny set per case. Run: npm run test:qa. Not part of the Lab.
 // CASES: name -> [what must be reported (or null = nothing at all), builder(s, S), camera / shot changes]
 import * as THREE from 'three';
+import { CONTACT } from './contact.js';
 import {
 	DAY,
 	G,
@@ -160,6 +161,24 @@ export const CASES = {
 				at: [-0.1, -0.3, 0.32]
 			})
 	],
+	hand_loses_contact: [
+		/does not touch what it carries/,
+		s => {
+			const obj = ph(s, 'plastic_bottle_gallon', [0, 0, 0], 90, 0.8);
+			carry(pose(s, 'woman', 'Idle_Loop', [0, 0, 0], 0), obj, 'bottle', { at: [-0.1, -0.3, 0.32] });
+			s.userData.reach.push((t, sh) => {
+				if (sh.lt >= 1) obj.position.x += 0.3;
+			});
+		}
+	],
+	seat_inside_cushion: [
+		/is inside \(the seat/,
+		(s, anim) => {
+			const b = M(new THREE.BoxGeometry(0.7, 0.4, 0.7, 28, 4, 28), std({ color: '#744' }), [0, 0.2, 0], s);
+			sit(man(s), b, { soft: 0.06 });
+			anim.push((t, sh) => (b.position.y = sh.lt >= 1 ? 0.24 : 0.2));
+		}
+	],
 	seat_gone: [
 		/does not touch \(the seat/,
 		(s, anim) => {
@@ -291,6 +310,15 @@ export const CASES = {
 			carry(a, ph(s, 'wooden_bucket_01', [0, 0, 0], 0, 0.8), 'bucket', { clear: 0.12 });
 		}
 	],
+	ok_carry_seated: [
+		null,
+		s => {
+			const a = pose(s, 'woman', 'Idle_Loop', [0, 0, 0], 0);
+			carry(a, ph(s, 'plastic_bottle_gallon', [0, 0, 0], 90, 0.8), 'bottle', { at: [-0.24, -0.22, 0.32] });
+			sit(a, stool(s), { at: 0.4, time: 1, stand: 2 });
+		},
+		{ dur: 105 }
+	],
 	ok_stand: [null, s => man(s)],
 	ok_sit_dangling: [
 		null,
@@ -362,6 +390,7 @@ export const CASES = {
 			handle(man(s), b, [[0, 'R']], { snap: [0, -0.1, 0] });
 		}
 	],
+	ok_whole_body_pickup: [null, CONTACT.pickup[0], { dur: 150, cam: CONTACT.pickup[2] }],
 	ok_handshake: [
 		null,
 		s =>

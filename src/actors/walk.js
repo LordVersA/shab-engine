@@ -43,6 +43,9 @@ export const stride = (a, v, clip = 'Walk') => {
 // Speeds up / slows down over `acc` s, turns along the curve, blends walk -> idle when stopped; the walk clip advances with the
 // distance covered (clip time = distance / its foot speed), so feet never slide. face: yaw (rad) or [x,z] to turn to after arriving.
 export function walkPath(a, pts, { v = 1.3, at = 0, clip = 'Walk', idle = 'Idle_Loop', acc = 0.6, face, avoid = true } = {}) {
+	if (!Number.isFinite(v) || v <= 0) throw new Error('walkPath needs a finite positive speed');
+	if (!Number.isFinite(acc) || acc < 0) throw new Error('walkPath acceleration time must be finite and nonnegative');
+	if (pts.length < 2) throw new Error('walkPath needs at least two points');
 	const mx = a.mixer,
 		after = mx.frames && { p: a.g.position.clone(), q: a.g.quaternion.clone() };
 	if (after) {
@@ -52,13 +55,16 @@ export function walkPath(a, pts, { v = 1.3, at = 0, clip = 'Walk', idle = 'Idle_
 		pts = [[b.x, pts[0][1], b.z], ...pts.slice(1)];
 	} // after generated clips the path starts where they left the person
 	const cur = new THREE.CatmullRomCurve3(pts.map(p => v3(...p))),
-		L = cur.getLength(),
-		T = L / v + acc,
+		L = cur.getLength();
+	if (!Number.isFinite(L) || L <= 0) throw new Error('walkPath needs a finite positive length');
+	const T = L / v + acc,
 		S = [0],
-		N = Math.ceil(T * 120) + 1;
-	for (let i = 1; i < N; i++) {
-		const u = i / 120;
-		S[i] = S[i - 1] + (smooth(u / acc) * smooth((T - u) / acc)) / 120;
+		hz = Math.max(120, 2 / T), // even a sub-frame walk needs one sample between its endpoints
+		samples = acc ? Math.ceil(T * hz) : 0;
+	if (!Number.isFinite(T) || !Number.isSafeInteger(samples)) throw new Error('walkPath duration is out of range');
+	for (let i = 1; i <= samples; i++) {
+		const u = i / hz;
+		S[i] = S[i - 1] + (smooth(u / acc) * smooth((T - u) / acc)) / hz;
 	}
 	const m = a.mixer,
 		w = m.clipAction(clipOf(a.kind, clip)),
@@ -66,15 +72,16 @@ export function walkPath(a, pts, { v = 1.3, at = 0, clip = 'Walk', idle = 'Idle_
 	if (!after) m.stopAllAction();
 	w.play();
 	id.play();
-	m.path = { cur, L, T, S, k: L / S[N - 1], at, acc, w, id, gv: gait(a.kind, clip), face, g: a.g, avoid, after };
+	m.path = { cur, L, T, S, hz, k: acc ? L / S.at(-1) : v, at, acc, w, id, gv: gait(a.kind, clip), face, g: a.g, avoid, after };
 	return a;
 }
 // where the path puts the walker at lt (no avoidance): distance along, point, tangent, walk weight
 export function pathAt(P, lt) {
 	const u = Math.max(0, Math.min(P.T, lt - P.at)),
-		s = P.S[Math.min(P.S.length - 1, Math.round(u * 120))] * P.k,
-		x = sat(s / P.L);
-	return { u, s, p: P.cur.getPointAt(x), d: P.cur.getTangentAt(x), run: smooth(u / P.acc) * smooth((P.T - u) / P.acc) };
+		s = P.acc ? P.S[Math.min(P.S.length - 1, Math.round(u * P.hz))] * P.k : u * P.k,
+		x = sat(s / P.L),
+		run = P.acc ? smooth(u / P.acc) * smooth((P.T - u) / P.acc) : Number(lt >= P.at && u < P.T);
+	return { u, s, p: P.cur.getPointAt(x), d: P.cur.getTangentAt(x), run };
 }
 // avoidance, solved once per scene over the whole time line (pure function of time): walkers keep 60 cm apart, step around people
 // standing still and around props in the way. The offsets are smoothed over ~.5 s so a path bends early instead of jumping.

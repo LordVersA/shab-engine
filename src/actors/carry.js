@@ -2,10 +2,13 @@
 // modules/hold/tools/bake.mjs; `name` is a hold of the project's holds.js), the whole reach - lift - carry - put down is solved at once over time, and
 // every frame the wrists are put exactly where the grips say. The object leads, the arms follow, so it cannot float or slide in the hand.
 //   grab: s into the shot (0 = holds it from the start; else it waits where you placed it)   drop: s into the shot it is let go (default: never)
+//   wholeBody: anticipate a timed pickup with the head and trunk, then ease back during the lift
 //   at: where it is carried: [x, y, z] from the middle of the shoulders (x to the actor's left, z forward), or 'side' = hanging by the clip's hand
 //   turn: [x, y, z] degrees, how it is turned against the body while carried (default: as it stood when you placed it, upright if held from the start)   to: { pos, rot } where it is put down (default: where it was)
 import * as THREE from 'three';
 import { Upper, solveSequence, turn } from '../../modules/hold/src/index.js';
+import { smooth } from '../core/math.js';
+import { reachPosture } from './reach_posture.js';
 import { check, unknown } from '../core/strict.js';
 import { D } from '../core/units.js';
 import { v3 } from '../core/util.js';
@@ -17,21 +20,26 @@ import { sceneOf } from './moments.js';
 
 export const HOLDS = {}; // name -> { size, who: { kind: [{ R: grip, L: grip }, ...] } }, filled by assets/load.js
 const FPS = 30;
-const OPTS = ['grab', 'drop', 'reach', 'lift', 'at', 'turn', 'to', 'clear', 'way'];
+const OPTS = ['grab', 'drop', 'reach', 'lift', 'at', 'turn', 'to', 'clear', 'way', 'wholeBody'];
 export function carry(a, obj, name, o = {}) {
+	if (o.wholeBody !== undefined && typeof o.wholeBody !== 'boolean') throw new Error('carry: wholeBody must be a boolean');
 	for (const k of Object.keys(o)) check('carry option', k, OPTS);
 	const K = { grab: 0, drop: Infinity, reach: 0.7, lift: 0.6, at: 'side', turn: null, clear: 0.05, way: null, ...o },
 		kind = a.mixer.kind;
 	if (!Object.hasOwn(HOLDS, name)) throw new Error(`carry: ${unknown('hold', name, Object.keys(HOLDS))}. Run modules/hold/tools/bake.mjs`);
 	const ways = HOLDS[name].who[kind];
 	if (!ways) throw new Error(`carry: hold '${name}' is not solved for ${kind}. Add it to 'who' and run modules/hold/tools/bake.mjs`);
+	if (K.way != null && (!Number.isInteger(K.way) || !ways[K.way])) throw new Error(`carry: '${name}' has no grip option ${K.way}`);
+	if (![K.reach, K.lift].every(x => Number.isFinite(x) && x > 0))
+		throw new Error('carry: reach and lift must be positive finite durations');
+	if (!Number.isFinite(K.grab) || !(Number.isFinite(K.drop) || K.drop === Infinity)) throw new Error('carry: invalid grab or drop time');
 	const size = sizeOf(obj),
 		was = HOLDS[name].size;
 	if (was.some((s, i) => Math.abs(s - size[i]) > 0.01 * Math.max(...was)))
 		throw new Error(
 			`carry: '${name}' was solved for a prop of ${was.map(x => x.toFixed(2))} m, this one is ${size.map(x => x.toFixed(2))}. Bake it again`
 		);
-	if (K.drop <= K.grab + 2 * K.lift)
+	if (K.drop < (K.grab <= 0 ? K.lift : K.grab + 2 * K.lift))
 		throw new Error(`carry: '${name}' is dropped before it is lifted (grab ${K.grab}, drop ${K.drop}, lift ${K.lift})`);
 	obj.updateWorldMatrix(true, false);
 	a.g.updateWorldMatrix(true, true);
@@ -45,6 +53,7 @@ export function carry(a, obj, name, o = {}) {
 			: { p: rest.p.clone(), q: rest.q.clone() },
 		sides = ['R', 'L'].filter(s => ways[0][s]),
 		C = { a, obj, name, K, rest, put, sides, ways, cache: {}, at: null };
+	if (K.wholeBody && K.grab > 0) C.posture = reachPosture(a, sides[0]);
 	(a.mixer.carries ||= []).push(C);
 	(sceneOf(a.g).userData.reach ||= []).push((t, sh) => a.g.visible && apply(C, t, sh.lt || 0));
 	return C;
@@ -159,6 +168,15 @@ function apply(C, t, lt) {
 		});
 		a.g.updateMatrixWorld(true);
 		keep.forEach(([b, w], j) => (touch(m, b), setWorldQ(b, wq(b).slerp(was[j], w))));
+	}
+	if (C.posture) {
+		const phase = 1 + (lt - K.grab) / (1.65 * K.reach),
+			weight = 1 - smooth((lt - K.grab) / K.lift);
+		if (phase > 0 && weight > 0) {
+			const point = wristOf(G.o, way[C.sides[0]]).p;
+			if (C.sides.length === 2) point.lerp(wristOf(G.o, way[C.sides[1]]).p, 0.5);
+			C.posture(point, phase, weight);
+		}
 	}
 	a.g.updateMatrixWorld(true);
 	const B = (nm, s) => a.o.getObjectByName(nm + s),
